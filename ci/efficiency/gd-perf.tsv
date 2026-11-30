@@ -49,10 +49,6 @@ addons/gs_npc_ai/fsm/gs_npc_ai_machine.gd::tick::alloc	2
 addons/gs_npc_ai/fsm/gs_npc_ai_machine.gd::tick::dynamic_call	1
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::<members>::untyped_array	1
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::describe::untyped_array	1
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::<members>::untyped_array	1
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::advance::dynamic_call	1
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::describe::untyped_array	1
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::describe_lines::untyped_array	1
 addons/gs_npc_ai/runtime/gs_npc_ai_brain.gd::_waiting_with::untyped_array	1
 addons/gs_npc_ai/runtime/gs_npc_ai_brain.gd::describe::untyped_array	1
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_leaves.gd::<members>::untyped_array	3

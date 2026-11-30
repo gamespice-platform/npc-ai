@@ -1,9 +1,10 @@
 extends Node
 
-## GSNpcAiAvoidance: head-on pass, corridor squeeze, crowd spread, tier skip, cost, the fallback and the RVO backend.
+## GSNpcAiAvoidance: head-on pass, corridor squeeze, crowd spread, tier skip, cost, the fallback, the RVO backend
+## and the native own pass against the script one.
 
-const CHECKS := 33
-const SECTIONS := 9
+const CHECKS := 39
+const SECTIONS := 10
 const DT := 1.0 / 60.0
 ## Stated budget for advance plus 250 steers a frame; CI_SLACK covers shared runners (a real regression is far above 2x).
 const BUDGET_MS := 2.0
@@ -24,6 +25,7 @@ class Walker extends RefCounted:
 	var speed := 3.0
 	var tier := 0
 	var arrived := false
+	var radius := 0.45
 
 	func position() -> Vector3:
 		return pos
@@ -45,6 +47,7 @@ func _run() -> void:
 	_test_cost()
 	await _test_rvo()
 	_test_describe()
+	_test_native_parity()
 
 	print("")
 	print("%d passed, %d failed" % [_passed, _failed])
@@ -376,3 +379,93 @@ func _test_describe() -> void:
 	GSRegistry.unregister(GSNpcAiAvoidance.SERVICE)
 	av.queue_free()
 	_done()
+
+
+## Crowds the native pass ([code]GSSimNpcAiAvoid[/code]) and the script pass steer side by side: every answer and
+## every counter must be the same, bit for bit. Each case is [name, origin, settings].
+const PARITY_CASES := [
+	["defaults", Vector3.ZERO, {}],
+	["one neighbour, short scan", Vector3(3.3, 0, -2.1), {"max_neighbours": 1, "max_scan": 4}],
+	["small cells, short range", Vector3(-1.7, 0, 0.9), {"cell_size": 1.5, "neighbour_range": 2.5, "max_neighbours": 3}],
+	["all 32 kept, wide scan", Vector3.ZERO, {"max_neighbours": 32, "max_scan": 64, "neighbour_range": 6.0, "horizon": 3.0}],
+	["far from the origin, no forward floor", Vector3(-731.3, 0, 512.7), {"min_forward": 0.0, "max_scan": 24}],
+]
+
+
+func _test_native_parity() -> void:
+	_section("native pass matches the script pass")
+	if not ClassDB.class_exists(GSNpcAiAvoidance.NATIVE_CLASS):
+		print("  (gs-sim is not loaded here; the script pass is the one every other section ran)")
+		for i in PARITY_CASES.size() + 1:
+			_check(true, "native pass unavailable: skipped")
+		_done()
+		return
+	var probe := _node()
+	probe.advance(DT)
+	var script_probe := _node()
+	script_probe.native_enabled = false
+	_check(probe.is_native() and not script_probe.is_native(), "native_enabled picks the native pass, off keeps the script")
+	probe.queue_free()
+	script_probe.queue_free()
+	var rng_seed := 7
+	for c: Array in PARITY_CASES:
+		rng_seed += 1
+		_parity_case(String(c[0]), c[1], c[2], rng_seed)
+	_done()
+
+
+func _parity_node(native: bool, settings: Dictionary) -> GSNpcAiAvoidance:
+	var av := _node()
+	av.native_enabled = native
+	av.config.forget_ticks = 6
+	av.config.apply_dictionary(settings)
+	return av
+
+
+func _parity_case(title: String, origin: Vector3, settings: Dictionary, rng_seed: int) -> void:
+	var native := _parity_node(true, settings)
+	var scripted := _parity_node(false, settings)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var walkers: Array[Walker] = []
+	var steps := 240
+	var mismatches := 0
+	var first := ""
+	var answers := 0
+	for step in steps:
+		# Late joiners steer before the next advance puts them in the grid; some walkers go quiet and are forgotten.
+		if step % 20 == 0 and walkers.size() < 70:
+			for i in 12:
+				var from := origin + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+				var to := origin + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+				var w := _walker(from, to, rng.randf_range(0.5, 3.5))
+				w.radius = rng.randf_range(0.3, 0.6)
+				walkers.append(w)
+		if step % 3 == 0:
+			native.advance(DT)
+			scripted.advance(DT)
+		for i in walkers.size():
+			var w := walkers[i]
+			if (i + step / 40) % 9 == 4:
+				continue
+			var flat := Vector3(w.goal.x - w.pos.x, 0.0, w.goal.z - w.pos.z)
+			if flat.length() < 0.3:
+				w.goal = origin + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+			var want := flat.normalized() * w.speed + Vector3(0, rng.randf_range(-0.2, 0.2), 0)
+			var a := native.steer(i, w, want, 0, w.radius)
+			var b := scripted.steer(i, w, want, 0, w.radius)
+			answers += 1
+			if a != b:
+				mismatches += 1
+				if first == "":
+					first = "step %d walker %d: native %s, scripted %s" % [step, i, a, b]
+			w.pos += b * DT
+	var ns: Dictionary = native.describe()["stats"]
+	var ss: Dictionary = scripted.describe()["stats"]
+	var same_counts := ns == ss
+	if first == "" and not same_counts:
+		first = "counters native %s, scripted %s" % [ns, ss]
+	_check(mismatches == 0 and same_counts and int(ss["avoided"]) + int(ss["pushed"]) > 0,
+			"%s: %d answers and every counter identical (%d avoided, %d pushed apart)" % [title, answers, ss["avoided"], ss["pushed"]], first)
+	native.queue_free()
+	scripted.queue_free()

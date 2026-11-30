@@ -13,6 +13,10 @@ The host adds one `GSNpcAiAvoidance` node, gives it a config (`apply_config`) an
 | `rvo` | The navigation server's agents (RVO/ORCA in C++): `agent_set_avoidance_enabled`, a velocity in, a safe velocity out by callback one to two physics frames later. No scene nodes. | `backend` is `auto` or `rvo` and `rvo_supported()` is true |
 | `separation` | An own pass: a hashed grid, the `max_neighbours` nearest of at most `max_scan` candidates, for each a ray-circle time to collision inside `horizon`, a sidestep scaled by how soon, and a forward floor (`min_forward`) so a pair never both stop. Overlapping bodies are pushed apart. | otherwise |
 
+### Native separation pass
+
+When gs-sim is loaded, the `separation` backend runs in Rust (`GSSimNpcAiAvoid`, crate `gs-sim-npcai`, module `avoid`): `advance()` hands the packed arrays to it once a tick, and every `steer()` that recomputes asks it for the answer. It is the same pass in the same order with the same numeric types (positions and velocities f32, the rest f64), so it gives bit-identical velocities and counters; the suite's native parity section checks that exactly over five seeded crowds with late joiners and forgotten agents. The switch is `native_enabled` on the node (on by default). With it off, with no gs-sim library, or in a web build without it, the script pass runs, unchanged. `describe()` reports `native`, and the first `describe_lines()` line says `native` or `script`.
+
 `rvo_supported()` asks the navigation server for a map and an agent and checks both RIDs are valid (a build without the navigation module, or the dummy server, returns invalid ones). It never looks at a platform name. `backend()` reports what is in use; `rvo_probe` replaces the probe in tests.
 
 ### What was verified in Godot 4.7.2
@@ -38,7 +42,7 @@ Measured by the suite's cost section, own pass, 250 agents packed 1.6 m apart (a
 
 ## Tunables
 
-All in `GSNpcAiAvoidanceConfig` (defaults, JSON, environment, command line): `enabled`, `backend`, `radius`, `horizon`, `max_neighbours`, `neighbour_range`, `max_scan`, `min_forward`, `max_tier`, `calm_interval`, `forget_ticks`, `cell_size`. `describe()` and `describe_lines()` give the backend, agent count, frame cost and the steered, reused, skipped, avoided and pushed counters; the GSLog channel is `npc.ai.avoid`.
+All in `GSNpcAiAvoidanceConfig` (defaults, JSON, environment, command line; `native_enabled` is on the node): `enabled`, `backend`, `radius`, `horizon`, `max_neighbours`, `neighbour_range`, `max_scan`, `min_forward`, `max_tier`, `calm_interval`, `forget_ticks`, `cell_size`. `describe()` and `describe_lines()` give the backend, agent count, frame cost and the steered, reused, skipped, avoided and pushed counters; the GSLog channel is `npc.ai.avoid`.
 
 ## Not done
 

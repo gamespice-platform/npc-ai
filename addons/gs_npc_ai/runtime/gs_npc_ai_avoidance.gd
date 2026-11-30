@@ -4,6 +4,8 @@ extends Node
 ## Opt-in local avoidance for NPC crowds: a safe velocity from the one an NPC wants, via [method steer].
 ## The navigation server's RVO where [method rvo_supported], else an own velocity-obstacle pass; walls are physics' job.
 ## Register with [method register_service]; NPCs in a calm scheduler tier skip it.
+## The own pass runs in gs-sim's [code]GSSimNpcAiAvoid[/code] where the library is loaded ([member native_enabled]),
+## with the same answers as the script pass, which stays for the web build and a missing library.
 
 const CHANNEL := "npc.ai.avoid"
 
@@ -12,8 +14,14 @@ const SERVICE := &"npc_ai_avoidance"
 
 const _TABLE := 4096
 
+## gs-sim's class for the own pass.
+const NATIVE_CLASS := &"GSSimNpcAiAvoid"
+
 ## Drive [method advance] from this node's physics frame. Turn off to call it yourself.
 @export var auto_advance: bool = true
+
+## Run the own pass in gs-sim when its library is loaded; off keeps the script pass (the fallback).
+@export var native_enabled: bool = true
 
 ## Every number, from [GSNpcAiAvoidanceConfig].
 var config: GSNpcAiAvoidanceConfig = GSNpcAiAvoidanceConfig.new()
@@ -38,7 +46,7 @@ var peak_us: int = 0
 
 var _backend: StringName = &""
 var _agents: Array[Agent] = []
-var _by_key: Dictionary = {}
+var _by_key: Dictionary[Variant, Agent] = {}
 var _heads := PackedInt32Array()
 var _next := PackedInt32Array()
 var _px := PackedFloat32Array()
@@ -49,6 +57,9 @@ var _rr := PackedFloat32Array()
 var _kd := PackedFloat32Array()
 var _ki := PackedInt32Array()
 var _kn: int = 0
+var _native: Object = null
+var _native_tried: bool = false
+var _native_on: bool = false
 var _map: RID = RID()
 var _own_map: bool = false
 static var _rvo_cache: int = -1
@@ -132,11 +143,13 @@ func apply_config(p_config: GSNpcAiAvoidanceConfig) -> void:
 ## The backend in use, [code]&"rvo"[/code] or [code]&"separation"[/code].
 func backend() -> StringName:
 	if _backend == &"":
-		var rvo_ok: bool = bool(rvo_probe.call()) if rvo_probe.is_valid() else rvo_supported()
-		var wants_rvo := config.backend == "auto" or config.backend == "rvo"
-		_backend = &"rvo" if wants_rvo and rvo_ok else &"separation"
-		GSLog.debug(CHANNEL, "backend chosen", {"asked": config.backend, "using": String(_backend)})
+		_setup_backend()
 	return _backend
+
+
+## Whether the own pass runs natively: the separation backend, [member native_enabled] and gs-sim loaded.
+func is_native() -> bool:
+	return native_enabled and backend() == &"separation" and ClassDB.class_exists(NATIVE_CLASS)
 
 
 ## How many agents are known.
@@ -160,7 +173,7 @@ func advance(delta: float) -> void:
 		if tick - a.seen > config.forget_ticks or not is_instance_valid(a.source):
 			_remove_at(i)
 			continue
-		var p: Vector3 = a.source.call(&"position")
+		var p: Vector3 = a.source.call(&"position")  # perf-lint: allow dynamic_call duck-typed source, any object with position()
 		a.prev = a.pos
 		a.pos = p
 		a.vel = (p - a.prev) * inv
@@ -172,7 +185,14 @@ func advance(delta: float) -> void:
 			NavigationServer3D.agent_set_position(a.rid, p)
 		i += 1
 	if not rvo:
-		_rebuild_grid()
+		_native_on = native_enabled and _setup_native()
+		if _native_on:
+			_fold_native_stats()
+			_native.settings(config.horizon, config.max_neighbours, config.neighbour_range, config.max_scan,
+					config.min_forward, config.cell_size)
+			_native.load(_px, _pz, _vx, _vz, _rr, _agents.size())
+		else:
+			_rebuild_grid()
 	used_us = Time.get_ticks_usec() - t0
 
 
@@ -183,7 +203,7 @@ func steer(key: Variant, source: Object, want: Vector3, tier: int = 0, radius: f
 	var t0 := Time.get_ticks_usec()
 	var a: Agent = _by_key.get(key)
 	if a == null:
-		a = _add(key, source, radius if radius > 0.0 else config.radius)
+		a = _register_agent(key, source, radius if radius > 0.0 else config.radius)
 	a.seen = tick
 	var result := want
 	if tier > config.max_tier:
@@ -193,7 +213,12 @@ func steer(key: Variant, source: Object, want: Vector3, tier: int = 0, radius: f
 		result = a.out
 	else:
 		n_steered += 1
-		result = _steer_rvo(a, want) if backend() == &"rvo" else _steer_own(a, want)
+		if backend() == &"rvo":
+			result = _steer_rvo(a, want)
+		elif _native_on:
+			result = _native.steer(a.index, a.pos, a.radius, want)
+		else:
+			result = _steer_own(a, want)
 		a.out = result
 		a.out_tick = tick
 	used_us += Time.get_ticks_usec() - t0
@@ -202,30 +227,57 @@ func steer(key: Variant, source: Object, want: Vector3, tier: int = 0, radius: f
 
 
 ## State for logs and the console.
-func describe() -> Dictionary:
+func describe() -> Dictionary[String, Variant]:
+	_fold_native_stats()
+	var stats: Dictionary[String, int] = {
+		"steered": n_steered, "skipped": n_skipped, "reused": n_reused,
+		"scanned": n_scanned, "avoided": n_avoided, "pushed": n_pushed,
+	}
 	return {
-		"enabled": config.enabled, "backend": String(backend()), "agents": _agents.size(), "tick": tick,
-		"used_us": used_us, "peak_us": peak_us, "stats": {
-			"steered": n_steered, "skipped": n_skipped, "reused": n_reused,
-			"scanned": n_scanned, "avoided": n_avoided, "pushed": n_pushed,
-		},
+		"enabled": config.enabled, "backend": String(backend()), "native": is_native(), "agents": _agents.size(),
+		"tick": tick, "used_us": used_us, "peak_us": peak_us, "stats": stats,
 	}
 
 
 ## [method describe] as lines.
 func describe_lines() -> PackedStringArray:
-	var d := describe()
-	var s: Dictionary = d["stats"]
+	_fold_native_stats()
 	return PackedStringArray([
-		"npc ai avoidance: %s, backend %s, %d agents, tick %d" % [
-			"on" if d["enabled"] else "off", d["backend"], d["agents"], d["tick"]],
-		"frame %d us, peak %d" % [d["used_us"], d["peak_us"]],
+		"npc ai avoidance: %s, backend %s (%s), %d agents, tick %d" % [
+			"on" if config.enabled else "off", backend(), "native" if is_native() else "script", _agents.size(), tick],
+		"frame %d us, peak %d" % [used_us, peak_us],
 		"steered %d, reused %d, skipped %d (calm tier), avoided %d, pushed apart %d, scanned %d" % [
-			s["steered"], s["reused"], s["skipped"], s["avoided"], s["pushed"], s["scanned"]],
+			n_steered, n_reused, n_skipped, n_avoided, n_pushed, n_scanned],
 	])
 
 
-func _add(key: Variant, source: Object, radius: float) -> Agent:
+func _setup_backend() -> void:
+	var rvo_ok: bool = bool(rvo_probe.call()) if rvo_probe.is_valid() else rvo_supported()
+	var wants_rvo := config.backend == "auto" or config.backend == "rvo"
+	_backend = &"rvo" if wants_rvo and rvo_ok else &"separation"
+	GSLog.debug(CHANNEL, "backend chosen", {"asked": config.backend, "using": String(_backend)})
+
+
+## Finds gs-sim's own pass once; whether it is there.
+func _setup_native() -> bool:
+	if not _native_tried:
+		_native_tried = true
+		if ClassDB.class_exists(NATIVE_CLASS):
+			_native = ClassDB.instantiate(NATIVE_CLASS)
+	return _native != null
+
+
+## Adds the native pass's counters since the last fold to the script's.
+func _fold_native_stats() -> void:
+	if _native == null:
+		return
+	var st: Vector3i = _native.take_stats()
+	n_scanned += st.x
+	n_avoided += st.y
+	n_pushed += st.z
+
+
+func _register_agent(key: Variant, source: Object, radius: float) -> Agent:
 	var a := Agent.new()
 	a.key = key
 	a.source = source
