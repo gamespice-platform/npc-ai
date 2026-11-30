@@ -3,7 +3,7 @@ extends Node
 ## GSNpcAiAvoidance: head-on pass, corridor squeeze, crowd spread, tier skip, cost, the fallback, the RVO backend
 ## and the native own pass against the script one.
 
-const CHECKS := 39
+const CHECKS := 40
 const SECTIONS := 10
 const DT := 1.0 / 60.0
 ## Stated budget for advance plus 250 steers a frame; CI_SLACK covers shared runners (a real regression is far above 2x).
@@ -396,7 +396,7 @@ func _test_native_parity() -> void:
 	_section("native pass matches the script pass")
 	if not ClassDB.class_exists(GSNpcAiAvoidance.NATIVE_CLASS):
 		print("  (gs-sim is not loaded here; the script pass is the one every other section ran)")
-		for i in PARITY_CASES.size() + 1:
+		for i in PARITY_CASES.size() + 2:
 			_check(true, "native pass unavailable: skipped")
 		_done()
 		return
@@ -405,6 +405,10 @@ func _test_native_parity() -> void:
 	var script_probe := _node()
 	script_probe.native_enabled = false
 	_check(probe.is_native() and not script_probe.is_native(), "native_enabled picks the native pass, off keeps the script")
+	GSNpcAiAvoidance.native_avoid = false
+	var all_off := not probe.is_native()
+	GSNpcAiAvoidance.native_avoid = true
+	_check(all_off and probe.is_native(), "native_avoid off keeps every node on the script pass (cvar npc_native_avoid)")
 	probe.queue_free()
 	script_probe.queue_free()
 	var rng_seed := 7

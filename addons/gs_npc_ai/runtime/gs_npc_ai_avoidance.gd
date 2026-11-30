@@ -23,6 +23,10 @@ const NATIVE_CLASS := &"GSSimNpcAiAvoid"
 ## Run the own pass in gs-sim when its library is loaded; off keeps the script pass (the fallback).
 @export var native_enabled: bool = true
 
+## The process-wide switch over every avoidance node's [member native_enabled]: false keeps every node on the script pass.
+## gs-game's [code]GSGameNativeCvars[/code] binds it as the cvar [code]npc_native_avoid[/code] (API 6).
+static var native_avoid: bool = true
+
 ## Every number, from [GSNpcAiAvoidanceConfig].
 var config: GSNpcAiAvoidanceConfig = GSNpcAiAvoidanceConfig.new()
 
@@ -147,9 +151,9 @@ func backend() -> StringName:
 	return _backend
 
 
-## Whether the own pass runs natively: the separation backend, [member native_enabled] and gs-sim loaded.
+## Whether the own pass runs natively: the separation backend, [member native_enabled], [member native_avoid] and gs-sim loaded.
 func is_native() -> bool:
-	return native_enabled and backend() == &"separation" and ClassDB.class_exists(NATIVE_CLASS)
+	return native_enabled and native_avoid and backend() == &"separation" and ClassDB.class_exists(NATIVE_CLASS)
 
 
 ## How many agents are known.
@@ -185,7 +189,7 @@ func advance(delta: float) -> void:
 			NavigationServer3D.agent_set_position(a.rid, p)
 		i += 1
 	if not rvo:
-		_native_on = native_enabled and _setup_native()
+		_native_on = native_enabled and native_avoid and _setup_native()
 		if _native_on:
 			_fold_native_stats()
 			_native.settings(config.horizon, config.max_neighbours, config.neighbour_range, config.max_scan,

@@ -6,5 +6,6 @@ extends RefCounted
 # 1: before this file existed. 2: map annotations (GSNpcAiNavAnnotations, GSNpcAiNavAnnotator, GSNpcAiNavDebug). 3: GSNpcAiTokenConfig, attack tokens on GSNpcAiSquad, GSNpcAiTactics.best_flank,
 # GSNpcAiBrain.hold_off, line_clear and cruise_between_thinks, GSNpcAiScheduler. 4: utility scoring (GSNpcAiCurve, Personality, Utility, UtilityConfig, UtilityGate; GSNpcAiBrain.use_utility, utility_choose).
 # 5: GSNpcAiCrowdGrid (per-tick spatial hash), GSNpcAiBrain.separation to override.
-const LEVEL := 5
+# 6: GSNpcAiAvoidance native separation pass (gs-sim GSSimNpcAiAvoid): native_enabled, is_native, static native_avoid.
+const LEVEL := 6
 const OLDEST := 1
