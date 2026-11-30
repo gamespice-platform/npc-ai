@@ -1,4 +1,4 @@
-[![NPC AI - GameSpice addon](docs/banner.png)](https://moddingcommunity.com/a/56-gs-npc-ai)
+[![NPC AI - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/npc-ai/main/docs/banner.png)](https://moddingcommunity.com/a/56-gs-npc-ai)
 
 How NPCs make decisions in a Godot 4 game. It is the decision half of [GameSpice NPC](https://github.com/gamespice-platform/npc): you describe what an NPC does with a behaviour tree, a state machine, or a score-based (utility) chooser, and gs-npc-ai runs it. It also gives each NPC a character (so two NPCs on one tree behave differently), squad tactics, hearing, cover, shooting, and steering for crowds. Part of TMC's open source [**GameSpice**](https://gamespice.net) collection (MIT licence).
 
