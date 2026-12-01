@@ -22,13 +22,13 @@ func _npc_gather(delta: float) -> Variant:
 		return null
 	var spacing := tune(&"spacing", 1.6)
 	var forward := npc.facing()
+	var here := npc.position()
 	return {
-		"here": npc.position(),
+		"here": here,
 		"goal": target_position() if npc.has_target() else Vector3.INF,
-		"near": neighbours(spacing),
-		"right": Vector3(-forward.z, 0.0, forward.x),
+		# The crowd's push is read here on the main thread (one hash a tick, native with gs-sim); decide stays pure.
+		"apart": separation(here, spacing, Vector3(-forward.z, 0.0, forward.x)),
 		"speed": tune(&"speed", 4.0),
-		"spacing": spacing,
 		"jitter": tune(&"wander_jitter", 0.3),
 		"angle": _wander_angle,
 		"seed": hash([npc.seed, _ticks]),
@@ -48,7 +48,7 @@ func _npc_decide(data: Variant) -> Variant:
 	else:
 		angle = GSNpcAiSteering.wander(angle, data["jitter"], data["seed"])
 		wanted = GSNpcAiSteering.angle_to_direction(angle)
-	var apart := GSNpcAiSteering.separate(here, data["near"], data["spacing"], data["right"])
+	var apart: Vector3 = data["apart"]
 	var dir := wanted + apart * 0.6
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length() > 0.001 else Vector3.ZERO

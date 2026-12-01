@@ -617,6 +617,47 @@ func _test_steer_brain_split() -> void:
 	_done()
 
 
+## The steer brain's gather reads the crowd hash: its push is the one `neighbours` + `separate` gives, with the native grid and the script
+## one, and 2000 ticks of the crowd hash alike either way (seeded: the spawner seeds each NPC by its id).
+func _test_steer_brain_crowd() -> void:
+	_section("steer brain gathers its push from the crowd grid")
+	var native_before := GSNpcAiCrowd.native
+	var runs: Array = []
+	var worst := 0.0
+	var checked := 0
+	for native in [true, false]:
+		GSNpcAiCrowd.native = native
+		var spawner := _spawner()
+		spawner.limits.world_budget = 0
+		spawner.limits.per_kind_cap = 0
+		var def := GSNpcDef.make(&"crowd", BODY)
+		def.brain_script_path = STEER_BRAIN
+		def.meta = {"speed": 4.0}
+		spawner.catalogue.add(def)
+		for i in 24:
+			var _n := spawner.spawn(&"crowd", Vector3(i % 5 * 0.7 - 2.0, (i % 3) * 0.4, i / 5 * 0.7 - 2.0))
+		for t in 30:
+			spawner.tick(1.0 / 60.0)
+		# A new crowd fills from where everyone stands now; the brains' own was filled at the tick's start, before the others moved.
+		spawner.remove_meta(GSNpcAiCrowd.META)
+		var crowd := GSNpcAiCrowd.of(spawner)
+		for entry in spawner.all_npcs():
+			var npc := entry as GSNpcInstance
+			var brain := npc.brain as GSNpcAiBrain
+			var forward := npc.facing()
+			var right := Vector3(-forward.z, 0.0, forward.x)
+			var here := npc.position()
+			var want := GSNpcAiSteering.separate(here, brain.neighbours(1.6), 1.6, right)
+			worst = maxf(worst, want.distance_to(crowd.separation(npc.instance_id, here, 1.6, right)))
+			checked += 1
+		spawner.queue_free()
+		runs.append(_steer_run(0))
+	GSNpcAiCrowd.native = native_before
+	_check(checked > 0 and worst < 0.0001, "the crowd's push equals neighbours + separate, native and script", "worst %f over %d" % [worst, checked])
+	_check(runs[0][0] == runs[1][0], "2000 ticks hash alike with the native grid and the script one", "%d vs %d" % [runs[0][0], runs[1][0]])
+	_done()
+
+
 ## Returns [hash, NPCs that moved, distinct places] of one scripted run.
 func _steer_run(workers: int) -> Array:
 	var spawner := _spawner()
