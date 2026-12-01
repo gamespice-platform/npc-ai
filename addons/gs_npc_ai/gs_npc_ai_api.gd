@@ -7,5 +7,6 @@ extends RefCounted
 # GSNpcAiBrain.hold_off, line_clear and cruise_between_thinks, GSNpcAiScheduler. 4: utility scoring (GSNpcAiCurve, Personality, Utility, UtilityConfig, UtilityGate; GSNpcAiBrain.use_utility, utility_choose).
 # 5: GSNpcAiCrowdGrid (per-tick spatial hash), GSNpcAiBrain.separation to override.
 # 6: GSNpcAiAvoidance native separation pass (gs-sim GSSimNpcAiAvoid): native_enabled, is_native, static native_avoid.
-const LEVEL := 6
+# 7: GSNpcAiCrowd (per-director tick crowd, native GSSimCrowdGrid; static native), used by GSNpcAiBrain.separation.
+const LEVEL := 7
 const OLDEST := 1

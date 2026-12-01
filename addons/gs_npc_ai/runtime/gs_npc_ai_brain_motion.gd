@@ -250,11 +250,20 @@ func neighbours(radius: float) -> Array:
 	return out
 
 
-## The push away from the neighbours within [param spacing] of [param here]: what
-## [method steer_with_spacing] and [method surround] blend in. A host with its own crowd index
-## overrides it (see [GSNpcAiCrowdGrid]) to skip building [method neighbours]' array.
+## The push away from the neighbours within [param spacing] of [param here], blended in by [method steer_with_spacing] and [method surround].
+## Asks the director's [GSNpcAiCrowd] (one hash a tick, native with gs-sim) when it lists its NPCs, else [method neighbours].
+## A host with its own crowd index overrides it (see [GSNpcAiCrowdGrid]).
 func separation(here: Vector3, spacing: float, right: Vector3) -> Vector3:
+	if director != _crowd_for:
+		_crowd_for = director
+		_crowd = GSNpcAiCrowd.of(director)
+	if _crowd != null and npc != null and npc.is_alive():
+		return _crowd.separation(npc.instance_id, here, spacing, right)
 	return GSNpcAiSteering.separate(here, neighbours(spacing), spacing, right)
+
+
+var _crowd: GSNpcAiCrowd = null
+var _crowd_for: Node = null
 
 
 ## Steers toward [param to] while keeping [param spacing] metres from the neighbours.

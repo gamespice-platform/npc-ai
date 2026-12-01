@@ -119,6 +119,53 @@ func _test_crowd_grid() -> void:
 	_check(grid.size() == 1 and grid.index_of(1000) == -1 and grid.near(Vector3.ZERO, 10.0, PackedInt32Array()).is_empty(),
 		"a cleared grid forgets the last tick")
 	_done()
+	_test_crowd_native_parity()
+
+
+## gs-sim's GSSimCrowdGrid (what GSNpcAiCrowd picks where the library is loaded) against the script
+## grid over one seeded crowd: every separation equal, bit for bit. Without the library the script
+## grid is all there is, and the check says so.
+func _test_crowd_native_parity() -> void:
+	_section("crowd grid, native against script")
+
+	if not ClassDB.class_exists(GSNpcAiCrowd.NATIVE_CLASS):
+		_check(true, "no gs-sim: the script grid answers alone")
+		_done()
+		return
+
+	var native: Object = ClassDB.instantiate(GSNpcAiCrowd.NATIVE_CLASS)
+	native.call(&"setup", GSNpcAiCrowd.CELL)
+	var script_grid := GSNpcAiCrowdGrid.new(GSNpcAiCrowd.CELL)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var ids := PackedInt64Array()
+	var at := PackedVector3Array()
+
+	for i in 300:
+		var p := Vector3(rng.randf_range(-25.0, 25.0), rng.randf_range(-0.5, 2.5), rng.randf_range(-25.0, 25.0))
+		if i % 50 == 0:
+			p = at[i - 1] if i > 0 else p  # a stack: two at one spot take the tie-break
+		var _a := ids.append(500 + i)
+		var _b := at.append(p)
+		var _i := script_grid.add(500 + i, p)
+
+	native.call(&"fill", ids, at)
+	var same := true
+	var pushed := 0
+
+	for k in 300:
+		var right := Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0)).normalized()
+		var from := at[k] + Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
+		var spacing := rng.randf_range(0.8, 2.0)
+		var want := script_grid.separation(script_grid.index_of(ids[k]), from, spacing, spacing * 2.0, right)
+		var got: Vector3 = native.call(&"separation_of", ids[k], from, spacing, spacing * 2.0, right)
+		same = same and got == want
+		if want != Vector3.ZERO:
+			pushed += 1
+
+	_check(same and pushed > 50, "the native grid's separation is the script grid's, bit for bit",
+		"%d of 300 pushed; a crowd must not drift when gs-sim is loaded" % pushed)
+	_done()
 
 
 func _test_wander() -> void:
