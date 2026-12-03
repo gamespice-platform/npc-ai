@@ -625,6 +625,8 @@ func _test_steer_brain_crowd() -> void:
 	var runs: Array = []
 	var worst := 0.0
 	var checked := 0
+	var spaced_same := true
+	var spaced_native := 0
 	for native in [true, false]:
 		GSNpcAiCrowd.native = native
 		var spawner := _spawner()
@@ -650,10 +652,22 @@ func _test_steer_brain_crowd() -> void:
 			var want := GSNpcAiSteering.separate(here, brain.neighbours(1.6), 1.6, right)
 			worst = maxf(worst, want.distance_to(crowd.separation(npc.instance_id, here, 1.6, right)))
 			checked += 1
+			# The one-call heading is the script blend of seek and push, to the bit; INF on the script grid.
+			var goal := here + Vector3(float(checked % 7) - 3.0, 0.5, 6.0)
+			var blend := GSNpcAiSteering.seek(here, goal) * 1.0 + crowd.separation(npc.instance_id, here, 1.6, right) * 0.6
+			blend.y = 0.0
+			blend = blend.normalized() if blend.length() > 0.001 else Vector3.ZERO
+			var fast := crowd.spaced_direction(npc.instance_id, here, goal, 1.6, forward)
+			if crowd.is_native():
+				spaced_native += 1
+				spaced_same = spaced_same and fast == blend
+			else:
+				spaced_same = spaced_same and fast == Vector3.INF
 		spawner.queue_free()
 		runs.append(_steer_run(0))
 	GSNpcAiCrowd.native = native_before
 	_check(checked > 0 and worst < 0.0001, "the crowd's push equals neighbours + separate, native and script", "worst %f over %d" % [worst, checked])
+	_check(spaced_same, "the native one-call spaced direction is the script blend bit for bit (%d native asks)" % spaced_native)
 	_check(runs[0][0] == runs[1][0], "2000 ticks hash alike with the native grid and the script one", "%d vs %d" % [runs[0][0], runs[1][0]])
 	_done()
 

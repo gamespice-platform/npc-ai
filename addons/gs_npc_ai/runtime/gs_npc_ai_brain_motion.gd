@@ -254,16 +254,40 @@ func neighbours(radius: float) -> Array:
 ## Asks the director's [GSNpcAiCrowd] (one hash a tick, native with gs-sim) when it lists its NPCs, else [method neighbours].
 ## A host with its own crowd index overrides it (see [GSNpcAiCrowdGrid]).
 func separation(here: Vector3, spacing: float, right: Vector3) -> Vector3:
+	var crowd := _live_crowd()
+	if crowd != null:
+		return crowd.separation(npc.instance_id, here, spacing, right)
+	return GSNpcAiSteering.separate(here, neighbours(spacing), spacing, right)
+
+
+## The director's [GSNpcAiCrowd] while this brain's NPC lives, looked up again only when the director changes; else null.
+func _live_crowd() -> GSNpcAiCrowd:
 	if director != _crowd_for:
 		_crowd_for = director
 		_crowd = GSNpcAiCrowd.of(director)
 	if _crowd != null and npc != null and npc.is_alive():
-		return _crowd.separation(npc.instance_id, here, spacing, right)
-	return GSNpcAiSteering.separate(here, neighbours(spacing), spacing, right)
+		return _crowd
+	return null
 
 
 var _crowd: GSNpcAiCrowd = null
 var _crowd_for: Node = null
+
+
+## [method GSNpcAiBrainLeaves.hold_range]'s strafe period in seconds, 2.5 to 4.5 from the NPC's seed: hashed
+## once per seed, not every tick.
+func strafe_period() -> float:
+	var seed_now := npc.seed
+	if not _strafe_period_set or seed_now != _strafe_period_seed:
+		_strafe_period = 2.5 + 2.0 * GSNpcAiNode.deterministic_unit(seed_now, 4421)
+		_strafe_period_seed = seed_now
+		_strafe_period_set = true
+	return _strafe_period
+
+
+var _strafe_period: float = 0.0
+var _strafe_period_seed: int = 0
+var _strafe_period_set: bool = false
 
 
 ## Steers toward [param to] while keeping [param spacing] metres from the neighbours.
@@ -301,8 +325,15 @@ func steer_with_spacing(
 
 ## [method steer_with_spacing]'s heading before avoidance: the seek from [param here] to [param goal] and
 ## [method separation]'s push off the crowd within [param spacing], blended, flat and unit (zero when they cancel).
-## A host with a native crowd overrides it to answer in one call (Zombie Zone's `GSSimCrowdGrid.spaced_direction`).
+## With a native [GSNpcAiCrowd] it is one gs-sim call ([method GSNpcAiCrowd.spaced_direction]); hosts may still override it.
 func _spaced_direction(here: Vector3, goal: Vector3, spacing: float) -> Vector3:
+	# gs-sim's crowd answers the whole blend in one call, to the bit; INF means the script blend below.
+	var crowd := _live_crowd()
+	if crowd != null:
+		var fast := crowd.spaced_direction(npc.instance_id, here, goal, spacing, npc.facing())
+		if fast != Vector3.INF:
+			return fast
+
 	var wanted := GSNpcAiSteering.seek(here, goal)
 
 		# The NPC's own right as the tie-break for a stack: it differs per NPC, so two stacked NPCs are shoved

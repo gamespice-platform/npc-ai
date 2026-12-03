@@ -186,7 +186,7 @@ static func hold_range(
 
 	var toward := to / distance
 	var side := Vector3(-toward.z, 0.0, toward.x)
-	var period := 2.5 + 2.0 * GSNpcAiNode.deterministic_unit(b.npc.seed, 4421)
+	var period := b.strafe_period()
 	var drift := b.character.strafe_drift(ctx.now, period) if b.character != null else (1.0 if fmod(ctx.now / period, 2.0) < 1.0 else -1.0)
 	var wanted := side * drift * 0.6
 

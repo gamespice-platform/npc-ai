@@ -57,6 +57,16 @@ func separation(id: int, here: Vector3, spacing: float, right: Vector3) -> Vecto
 	return script_grid.separation(script_grid.index_of(id), here, spacing, spacing * 2.0, right)
 
 
+## [method GSNpcAiBrain._spaced_direction] in one native call: seek from [param here] to [param goal] plus
+## 0.6 of [method separation], flat and unit. [constant Vector3.INF] on the script grid or when [param id]
+## is not in this tick's crowd, so the caller blends it in script and the script grid stays the fallback.
+func spaced_direction(id: int, here: Vector3, goal: Vector3, spacing: float, forward: Vector3) -> Vector3:
+	_refresh()
+	if _is_native:
+		return grid.spaced_direction(id, here, goal, spacing, forward)
+	return Vector3.INF
+
+
 func _refresh() -> void:
 	if _timed:
 		var now: float = _director.call(&"now")
