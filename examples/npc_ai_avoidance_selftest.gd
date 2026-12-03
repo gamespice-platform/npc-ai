@@ -10,6 +10,10 @@ const DT := 1.0 / 60.0
 const BUDGET_MS := 2.0
 const CI_SLACK := 2.0
 const COST_REPEATS := 6
+## [method _reference_ms]'s best time on a box that meets the budget (staging reads 2.27 at 4.1 ms of cost). A slower or loaded box scales the budget by its reading over
+## this (never below 1), so the check prices the code, not the box: a regression still fails at any box speed.
+const REF_NOMINAL_MS := 1.5
+const REF_STEPS := 20000
 
 var _passed := 0
 var _failed := 0
@@ -305,20 +309,36 @@ func _test_cost() -> void:
 	var mem_before := Performance.get_monitor(Performance.MEMORY_STATIC)
 	var frames := 180
 	var per_frame_ms := INF
+	var ref_ms := INF
 	for r in COST_REPEATS:
 		var t0 := Time.get_ticks_usec()
 		for i in frames / COST_REPEATS:
 			_step_cost_only(av, walkers)
 		per_frame_ms = minf(per_frame_ms, (Time.get_ticks_usec() - t0) / 1000.0 / (frames / COST_REPEATS))
+		# Interleaved with the cost runs, so a load spike on a shared box lands on both.
+		ref_ms = minf(ref_ms, _reference_ms())
+	var box_scale := maxf(1.0, ref_ms / REF_NOMINAL_MS)
 	var objects_after := Performance.get_monitor(Performance.OBJECT_COUNT)
 	var mem_after := Performance.get_monitor(Performance.MEMORY_STATIC)
 	print("        250 agents: %.3f ms a frame, best of repeats (advance + 250 steers), peak %d us in the node's own count" % [per_frame_ms, av.peak_us])
 	_check(av.agent_count() == 250, "250 agents tracked")
-	_check(per_frame_ms < BUDGET_MS * CI_SLACK, "best of %d runs under the %.1f ms budget x%.1f (%.3f ms)" % [COST_REPEATS, BUDGET_MS, CI_SLACK, per_frame_ms], "%.3f" % per_frame_ms)
+	print("        box reference %.3f ms (nominal %.3f): budget scale x%.2f" % [ref_ms, REF_NOMINAL_MS, box_scale])
+	_check(per_frame_ms < BUDGET_MS * CI_SLACK * box_scale, "best of %d runs under the %.1f ms budget x%.1f x%.2f box (%.3f ms)" % [COST_REPEATS, BUDGET_MS, CI_SLACK, box_scale, per_frame_ms], "%.3f" % per_frame_ms)
 	_check(objects_after == objects_before, "no objects allocated per tick (%d before, %d after)" % [objects_before, objects_after])
 	_check(mem_after - mem_before < 200000, "static memory flat over %d frames (+%d bytes)" % [frames, mem_after - mem_before])
 	av.queue_free()
 	_done()
+
+
+## A fixed script workload of the steer loop's kind (Vector3 build, normalise, scale, add): the box's speed right now.
+func _reference_ms() -> float:
+	var t0 := Time.get_ticks_usec()
+	var acc := Vector3.ZERO
+	for i in REF_STEPS:
+		var v := Vector3(float(i % 25) * 1.6 + 0.1, 0.0, float(i % 17) * 0.3 - 2.0)
+		acc += v.normalized() * 0.5
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	return ms if acc.y == 0.0 else ms + 0.0
 
 
 ## The same loop as _step, without the overlap count (which is O(n squared) and not what is being priced).
