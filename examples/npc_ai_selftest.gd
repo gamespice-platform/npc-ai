@@ -22,6 +22,15 @@ func _run() -> void:
 	_world = Node3D.new()
 	add_child(_world)
 
+	_run_tree_sections()
+	_run_brain_sections()
+	_run_tactic_sections()
+	await _test_nav_annotations()
+	await _test_nav_annotator_budget()
+	_finish()
+
+
+func _run_tree_sections() -> void:
 	_test_blackboard()
 	_test_context()
 	_test_leaves()
@@ -43,6 +52,9 @@ func _run() -> void:
 	_test_character()
 	_test_character_aim()
 	_test_character_from_percentiles()
+
+
+func _run_brain_sections() -> void:
 	_test_brain_on_a_real_npc()
 	_test_brain_under_a_scheduler()
 	_test_throttled_cruise()
@@ -57,6 +69,9 @@ func _run() -> void:
 	_test_humanising()
 	_test_humanised_leaves()
 	_test_brain_under_a_skill()
+
+
+func _run_tactic_sections() -> void:
 	_test_conditions()
 	_test_memory()
 	_test_memory_native()
@@ -70,9 +85,9 @@ func _run() -> void:
 	_test_heatmap()
 	_test_ranged_and_roles()
 	_test_nav_hand_links()
-	await _test_nav_annotations()
-	await _test_nav_annotator_budget()
 
+
+func _finish() -> void:
 	print("")
 	print("%d passed, %d failed" % [_passed, _failed])
 
