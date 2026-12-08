@@ -133,3 +133,15 @@ The whole collection is at [zeesgames.com](https://zeesgames.com).
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+## Status: work in progress
+
+GameSpice is large and still a big work in progress, in active development. A lot of it works, but it is not ready for general use yet. APIs, addon versions and layouts can change, so expect rough edges and breaking changes. No dates are promised.
+
+It is also a very large codebase: 94 public repositories in this organisation, many addons and many games built on them, and about 17,000 lines of code in this repo. That size is a big part of why things take time to finish and polish.
+
+- Works today: How NPCs make decisions in a Godot 4 game. It is the decision half of GameSpice NPC: you describe what an NPC does with a behaviour tree, a state machine, or a score-based (utility) chooser, and gs-npc-ai runs it.
+- Tested: headless suite `npc_ai_selftest.tscn`.
+- In use: games in Zee's Games run it on live servers.
+- Not ready: the API is still moving; the latest tag is `v0.1.19` and any tag can still bring breaking changes.
+- Problems and plans: [issue tracker](https://github.com/gamespice-platform/npc-ai/issues).
