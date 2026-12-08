@@ -4,23 +4,28 @@ How NPCs make decisions in a Godot 4 game. It is the decision half of [GameSpice
 
 > gs-npc-ai is a [GameSpice](https://gamespice.net) addon, MIT licensed and built with Claude Code. Its headless suite starts at `examples/npc_ai_selftest.tscn`. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, and the games with computer-controlled players run their decisions on it.
 
-## Install
+## Install / Getting started
 
 Copy `addons/gs_npc_ai/`, `addons/gs_npc/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable them under **Project > Project Settings > Plugins**. Only the brain class touches gs-npc.
 
-## What is in it
+```bash
+git clone https://github.com/gamespice-platform/npc-ai
+cp -r npc-ai/addons/gs_npc_ai your-project/addons/   # then enable the plugin; copy gs_core too
+```
 
-| Piece | What it does | More |
-| --- | --- | --- |
-| Behaviour tree (`GSNpcAiSelector`, `GSNpcAiSequence`, `GSNpcAiLeaf`, decorators, `GSNpcAiParallel`) | Picks what to do each tick and remembers what was running. | [docs/decisions.md](docs/decisions.md) |
-| State machine (`GSNpcAiMachine`, `GSNpcAiState`) | For NPCs that are simpler than a tree. | [docs/decisions.md](docs/decisions.md) |
-| Blackboard (`GSNpcAiBlackboard`) | Per-NPC memory whose entries expire. | [docs/decisions.md](docs/decisions.md) |
-| Utility scoring (`GSNpcAiUtility`, `GSNpcAiCurve`, `GSNpcAiPersonality`) | Scores actions with response curves and picks one without flip-flopping. | [docs/utility.md](docs/utility.md) |
-| Character and skill (`GSNpcAiCharacter`, `GSNpcAiSkill`) | Per-NPC reaction time, aim, memory, aggression. Server-wide difficulty. | [docs/character.md](docs/character.md) |
-| Tactics (`GSNpcAiSquads`, `GSNpcAiSounds`, `GSNpcAiMemory`, `GSNpcAiHeatmap`) | Squads, hearing, cover, shooting, learned player routes. | [docs/tactics.md](docs/tactics.md) |
-| Steering and avoidance (`GSNpcAiSteering`, `GSNpcAiAvoidance`, `GSNpcAiCrowdGrid`) | Spacing and local avoidance for crowds. Opt in. | [docs/avoidance.md](docs/avoidance.md) |
-| Scheduler (`GSNpcAiScheduler`) | Thinks less often for NPCs far from players. Opt in. | [docs/scheduler.md](docs/scheduler.md) |
-| Map annotation (`GSNpcAiNavAnnotator`) | Finds jump and drop links, cover, hiding spots and chokepoints from a baked navigation mesh. | [docs/navigation-annotations.md](docs/navigation-annotations.md) |
+## What it does
+
+| Piece | What it does | More | State |
+| --- | --- | --- | --- |
+| Behaviour tree (`GSNpcAiSelector`, `GSNpcAiSequence`, `GSNpcAiLeaf`, decorators, `GSNpcAiParallel`) | Picks what to do each tick and remembers what was running. | [docs/decisions.md](docs/decisions.md) | Works |
+| State machine (`GSNpcAiMachine`, `GSNpcAiState`) | For NPCs that are simpler than a tree. | [docs/decisions.md](docs/decisions.md) | Works |
+| Blackboard (`GSNpcAiBlackboard`) | Per-NPC memory whose entries expire. | [docs/decisions.md](docs/decisions.md) | Works |
+| Utility scoring (`GSNpcAiUtility`, `GSNpcAiCurve`, `GSNpcAiPersonality`) | Scores actions with response curves and picks one without flip-flopping. | [docs/utility.md](docs/utility.md) | Works |
+| Character and skill (`GSNpcAiCharacter`, `GSNpcAiSkill`) | Per-NPC reaction time, aim, memory, aggression. Server-wide difficulty. | [docs/character.md](docs/character.md) | Works |
+| Tactics (`GSNpcAiSquads`, `GSNpcAiSounds`, `GSNpcAiMemory`, `GSNpcAiHeatmap`) | Squads, hearing, cover, shooting, learned player routes. | [docs/tactics.md](docs/tactics.md) | Works |
+| Steering and avoidance (`GSNpcAiSteering`, `GSNpcAiAvoidance`, `GSNpcAiCrowdGrid`) | Spacing and local avoidance for crowds. Opt in. | [docs/avoidance.md](docs/avoidance.md) | Works |
+| Scheduler (`GSNpcAiScheduler`) | Thinks less often for NPCs far from players. Opt in. | [docs/scheduler.md](docs/scheduler.md) | Works |
+| Map annotation (`GSNpcAiNavAnnotator`) | Finds jump and drop links, cover, hiding spots and chokepoints from a baked navigation mesh. | [docs/navigation-annotations.md](docs/navigation-annotations.md) | Works |
 
 ## Quick start
 
@@ -110,6 +115,10 @@ timeout 180 godot --headless --path . res://examples/npc_ai_selftest.tscn
 ```
 
 The suite exits non-zero on failure. Other suites live in `examples/`. `tools/trace_surround.gd` and `tools/plot_trace.py` draw a squad's movement from above; `tools/annotate_map.gd` runs the map annotator on a map.
+
+## Documentation
+
+- [`docs/history.md`](docs/history.md): History.
 
 ## Used by
 
