@@ -8,7 +8,11 @@ extends GSNpcAiComposite
 ## Whether every child is re-run from the first each tick, rather than resumed.
 ##
 ## When a child before the running one fails, the running one is told it was abandoned.
-var reactive: bool = false
+var reactive: bool = false:
+	set(value):
+		reactive = value
+		if _walk_id != 0:
+			_tell_walk(&"touch")
 
 
 func _init(p_name: StringName = &"", p_children: Array[GSNpcAiNode] = []) -> void:

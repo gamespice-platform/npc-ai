@@ -9,7 +9,11 @@ class Condition:
 	extends GSNpcAiNode
 
 	## `func(ctx: GSNpcAiContext) -> bool`.
-	var test: Callable = Callable()
+	var test: Callable = Callable():
+		set(value):
+			test = value
+			if _walk_id != 0:
+				_tell_walk(&"touch")
 
 	func _init(p_name: StringName = &"", p_test: Callable = Callable()) -> void:
 		super(p_name)
@@ -30,10 +34,18 @@ class Action:
 	extends GSNpcAiNode
 
 	## `func(ctx: GSNpcAiContext) -> Status | bool`.
-	var act: Callable = Callable()
+	var act: Callable = Callable():
+		set(value):
+			act = value
+			if _walk_id != 0:
+				_tell_walk(&"touch")
 
 	## `func(ctx: GSNpcAiContext) -> void`, called when this is abandoned mid-action.
-	var on_abort: Callable = Callable()
+	var on_abort: Callable = Callable():
+		set(value):
+			on_abort = value
+			if _walk_id != 0:
+				_tell_walk(&"touch")
 
 	func _init(p_name: StringName = &"", p_act: Callable = Callable()) -> void:
 		super(p_name)

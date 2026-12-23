@@ -7,6 +7,9 @@ extends GSNpcBrain
 ## The tree, or null for a game using only the machine.
 var tree: GSNpcAiNode = null
 
+## Ticks [member tree], natively where it can.
+var _tree_walker := GSNpcAiTreeWalker.new()
+
 ## The machine, or null for a game using only the tree.
 ## Both may be set and the tree runs first: the machine holds what the NPC IS (patrolling, fleeing), the tree decides what it does within that, and a reactive branch can write the blackboard for the machine's transitions the same tick.
 var machine: GSNpcAiMachine = null

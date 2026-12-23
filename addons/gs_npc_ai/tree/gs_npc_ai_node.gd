@@ -25,6 +25,9 @@ var last_status: Status = Status.FAILURE
 ## Set by [method tick] rather than by subclasses, so a subclass cannot forget.
 var is_running: bool = false
 
+## Instance id of the native walk that has this node planned, 0 for none. See [GSNpcAiTreeWalker]; an id, not a reference, since the walk holds the node.
+var _walk_id: int = 0
+
 
 func _init(p_name: StringName = &"") -> void:
 	node_name = p_name
@@ -32,6 +35,9 @@ func _init(p_name: StringName = &"") -> void:
 
 ## Runs this node for one tick. Not overridden — override [method _tick].
 func tick(ctx: GSNpcAiContext) -> Status:
+	if _walk_id != 0:
+		_tell_walk(&"hand_over")
+
 	if not is_running:
 		_enter(ctx)
 
@@ -49,6 +55,9 @@ func tick(ctx: GSNpcAiContext) -> Status:
 ## Abandons this node mid-action. Safe to call on a node that is not running.
 ## Composites must call this on their running child before returning something else, or whatever it reserved is never released; a game writing its own composite must too.
 func abort(ctx: GSNpcAiContext) -> void:
+	if _walk_id != 0:
+		_tell_walk(&"hand_over")
+
 	if not is_running:
 		return
 
@@ -99,6 +108,17 @@ func _exit(_ctx: GSNpcAiContext, _status: Status) -> void:
 func _abort(_ctx: GSNpcAiContext) -> void:
 	pass
 
+
+
+## Tells the native walk that script is about to run this node ([code]hand_over[/code]) or has changed what was planned ([code]touch[/code]).
+func _tell_walk(what: StringName) -> void:
+	var walk := instance_from_id(_walk_id)
+	if walk == null:
+		_walk_id = 0
+	elif what == &"touch":
+		walk.touch()
+	else:
+		walk.hand_over()
 
 
 func status_name() -> String:

@@ -72,6 +72,14 @@ Every method returns a **desired direction** and moves nothing. A steering libra
 - **No headway means rough corners.** `steer_with_spacing` watches its NPC: steering at somewhere over two metres off and not moving half a metre in `stuck_seconds` (1.5), it calls gs-npc's `GSNpcPath.go_rough`, and for four seconds the path is the graph's own corners. A smoothed path on a coarse graph clips a door jamb thinner than its spacing, and game-zombie-zone's specials, which have no climb of their own, pressed into the ballpark's doors until each wave's overtime.
 - **What a crowd asks about one target is asked once a tick.** `surround` needs who else waits on the target and which way it faces; each waiter walked the whole squad for both, and asked every member's slots, copying the holder list each time: eighty zombies on twelve survivors was six thousand slot lookups a tick. The first waiter works it out and shares it through `GSNpcAiSquad.memo` / `remember`, keyed by the director's clock (one reading for every member, never a brain's own). The trace (`tools/trace_surround.gd`) ends within centimetres of where it did.
 
+## The tree's walk may be native, its leaves never are
+
+`GSNpcAiTreeWalker` ticks a brain's tree. With gs-sim mounted, selectors, sequences and leaves are walked in Rust and only a leaf's own Callable is called back in script; without it, or with `GSNpcAiTreeWalker.native` off, it is `tree.tick(ctx)`, which stays the spec.
+
+- **Any other node runs in script**: a decorator, a parallel, a node a game wrote, or a built-in whose hook a subclass overrides. It is ticked whole, children included.
+- **One crossing per think plus one per leaf, not one per tick for all brains.** A brain senses, thinks and moves before the next one does, and a batch would change what the second one sees.
+- **Changes from outside are seen by the next tick**: a leaf's callable, `reactive`, `add`, or an `abort` or `tick` straight on a node. Swapping a child in place through `children()` is not.
+
 ## NPCs should not collide with each other
 
 Not a rule this addon can enforce, and the reason its own fixture puts NPCs on their own collision layer with the world in their mask and not themselves.

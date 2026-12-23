@@ -6,7 +6,11 @@ extends GSNpcAiComposite
 ## It is the default despite costing more, being what almost every game wants at the root.
 
 ## Whether higher-priority children are re-checked while a lower one is running.
-var reactive: bool = true
+var reactive: bool = true:
+	set(value):
+		reactive = value
+		if _walk_id != 0:
+			_tell_walk(&"touch")
 
 
 func _init(p_name: StringName = &"", p_children: Array[GSNpcAiNode] = []) -> void:

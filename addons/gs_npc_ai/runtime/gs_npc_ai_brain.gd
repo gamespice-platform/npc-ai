@@ -124,7 +124,7 @@ func _npc_think(delta: float) -> void:
 				character.track_velocity(entry.velocity, context.now)
 
 	if tree != null:
-		last_status = tree.tick(context)
+		last_status = _tree_walker.tick(tree, context)
 
 	if machine != null:
 		machine.tick(context)
@@ -170,6 +170,7 @@ func _npc_unbound() -> void:
 		context.agent = null
 
 	context = null
+	_tree_walker.release()
 	tree = null
 	machine = null
 	blackboard = null
