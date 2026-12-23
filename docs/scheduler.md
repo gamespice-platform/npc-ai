@@ -19,6 +19,10 @@ A brain no player can see (`visibility_source`) is moved `unseen_penalty` tiers 
 
 A skipped brain returns early from `_npc_think`; the next think gets the time of every tick it missed (at most `max_catchup_s`, and none of the time the scheduler was off), so cooldowns and timeouts keep real time. A grant to think stays until the brain asks, so a host ticking its NPCs slower than `advance()` starves none. Dead brains are granted nothing. With no player known every brain is in `idle_tier` (3), engaged ones at their cap. `wake(brain)` retiers one at once and lets it think this tick; the brain calls it when hurt and when the spawner reports a new target.
 
+## Native walk
+
+With gs-sim loaded, `GSSimNpcAiSched` walks every brain's phase, interval and grant once a tick and names the few with work; retiering, granting and every hook stay in script. `GSNpcAiScheduler.native = false` or a subclass overriding one of `HOOKS` keeps the walk in script, with the same answers.
+
 ## Budget
 
 `budget_ms` is the most all brains together may spend in a frame. `advance()` admits as many as the measured cost of a think allows; `admit()` refuses the rest if the frame's running total would pass the budget. Refused brains are owed a turn and go first next frame, so none starves. Overshoot is at most one think costing more than its estimate.

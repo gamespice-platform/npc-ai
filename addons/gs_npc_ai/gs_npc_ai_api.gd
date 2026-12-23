@@ -12,5 +12,6 @@ extends RefCounted
 # 8: GSNpcAiCrowd.spaced_direction (one native call for GSNpcAiBrain._spaced_direction), GSNpcAiBrain.strafe_period.
 
 # 9: GSNpcAiTreeWalker (GSNpcAiBrain.tree walked by gs-sim GSSimNpcAiTree; static native).
-const LEVEL := 9
+# 10: GSNpcAiScheduler.native, its walk over the brains in gs-sim GSSimNpcAiSched.
+const LEVEL := 10
 const OLDEST := 1

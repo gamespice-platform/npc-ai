@@ -2,8 +2,8 @@ class_name GSNpcAiScheduler
 extends Node
 
 ## Opt-in level-of-detail time-slicer for NPC brains: a brain asks [method admit] before each think.
-## Tier comes from distance to the nearest player, visibility and target; tier 3 sleeps, phases come from the NPC seed.
-## [method advance] must run before the brains it gates ([member auto_advance]); disabled, nothing changes.
+## Tier comes from distance to the nearest player, visibility and target; phases come from the NPC seed.
+## [method advance] must run before the brains it gates; its walk is native where gs-sim is loaded ([member native]).
 
 const CHANNEL := "npc.ai.sched"
 
@@ -12,6 +12,14 @@ const SERVICE := &"npc_ai_scheduler"
 
 ## The number of tiers, 0 (full rate) to this minus one (asleep).
 const TIERS := 4
+
+const NATIVE_CLASS := &"GSSimNpcAiSched"
+
+## A subclass overriding one of these keeps the walk in script.
+const HOOKS: PackedStringArray = ["advance", "register", "unregister", "admit", "wake", "_sweep", "_nearest"]
+
+## The process-wide switch: false walks the brains in script. Read once a tick.
+static var native: bool = true
 
 ## Drive [method advance] from this node's physics frame. Turn off to call it yourself.
 @export var auto_advance: bool = true
@@ -64,6 +72,17 @@ var _group_players: Callable = _positions_from_group
 var _players_tick: int = -1
 var _active_from: float = 0.0
 var _was_enabled: bool = false
+
+## The slots' [member Slot.mix], [member Slot.interval] and whether each is owed or granted, by [member Slot.index].
+var _mix := PackedInt64Array()
+var _interval := PackedInt32Array()
+var _busy := PackedByteArray()
+
+var _native_tried: bool = false
+var _made: Object = null
+## What walks natively this tick, null for script; [member _points] is [member _players] packed for it.
+var _walk: Object = null
+var _points := PackedVector3Array()
 
 
 class Slot extends RefCounted:
@@ -135,14 +154,16 @@ func register(brain: Object) -> void:
 	slot.mix = (h ^ (h >> 29)) & 0x7FFFFFFFFFFF
 	slot.last_time = _time
 	if _players_tick != tick:
-		_players = _read_players()
-		_players_tick = tick
+		_refresh_players()
 	slot.index = _slots.size()
 	_slots.append(slot)
+	_mix.append(slot.mix)
+	_interval.append(slot.interval)
+	_busy.append(0)
 	_by_id[id] = slot
 	if slot.npc != null:
 		_by_npc[slot.npc.get_instance_id()] = slot
-	_retier(slot)
+	_retier_now(slot)
 
 
 ## Stops gating [param brain].
@@ -165,7 +186,13 @@ func unregister(brain: Object) -> void:
 	var last := _slots.pop_back() as Slot
 	if last != slot:
 		_slots[slot.index] = last
+		_mix[slot.index] = _mix[last.index]
+		_interval[slot.index] = _interval[last.index]
+		_busy[slot.index] = _busy[last.index]
 		last.index = slot.index
+	_mix.resize(_slots.size())
+	_interval.resize(_slots.size())
+	_busy.resize(_slots.size())
 
 
 ## Call once per frame before any brain thinks: moves the clock, retiers some brains, picks who thinks now.
@@ -184,6 +211,7 @@ func advance(delta: float) -> void:
 		_was_enabled = false
 		for owed in _owed:
 			owed.owed = false
+			_mark(owed)
 		_owed.clear()
 		_owed_head = 0
 		return
@@ -193,10 +221,8 @@ func advance(delta: float) -> void:
 		_was_enabled = true
 		_active_from = _time - delta
 
-	_players = _read_players()
-	_players_tick = tick
+	_refresh_players()
 	var allowance := _allowance()
-	var retier_every := config.retier_interval
 
 	# Owed brains first: ones deferred earlier must not starve behind ones that happen to come first.
 	while _owed_head < _owed.size() and allowance > 0:
@@ -207,29 +233,38 @@ func advance(delta: float) -> void:
 			if _thinks(owed):
 				owed.go_tick = tick
 				allowance -= 1
+			_mark(owed)
 	if _owed_head >= _owed.size():
 		_owed.clear()
 		_owed_head = 0
 
-	for slot in _slots:
-		var phase := tick + slot.mix
-		if phase % retier_every == 0:
-			_retier(slot)
+	var due: PackedInt32Array
+	if _walk != null:
+		due = _walk.sweep(_mix, _interval, _busy, tick, config.retier_interval)
+	else:
+		due = _sweep()
+	stats["skipped"] += due[0]
+	for k in range(1, due.size()):
+		var at := due[k] >> 1
+		if at >= _slots.size():
+			continue
+		var slot := _slots[at]
+		if due[k] & 1:
+			_retier_now(slot)
 		# A grant stays until the brain asks, so a host ticking slower than this loop starves nobody.
 		if slot.owed or slot.go_tick >= 0:
 			continue
-		if slot.interval == 0 or phase % slot.interval != 0:
+		if slot.interval == 0 or (tick + slot.mix) % slot.interval != 0:
 			stats["skipped"] += 1
 			continue
 		if not _thinks(slot):
 			continue
 		if allowance > 0:
 			slot.go_tick = tick
+			_mark(slot)
 			allowance -= 1
 		else:
-			slot.owed = true
-			_owed.append(slot)
-			stats["deferred"] += 1
+			_defer(slot)
 
 
 ## The delta [param brain] should think with this tick, or -1.0 to skip it. Pass its own delta; call [method finish] after.
@@ -245,10 +280,9 @@ func admit(brain: Object, delta: float) -> float:
 
 	slot.go_tick = -1
 	if float(used_us) + _est_cost_us > config.budget_ms * 1000.0 and admitted > 0:
-		slot.owed = true
-		_owed.append(slot)
-		stats["deferred"] += 1
+		_defer(slot)
 		return -1.0
+	_mark(slot)
 
 	var dt := minf(_time - maxf(slot.last_time, _active_from), config.max_catchup_s)
 	slot.last_time = _time
@@ -284,12 +318,12 @@ func wake(brain: Object) -> void:
 	if slot == null:
 		return
 	if _players_tick != tick:
-		_players = _read_players()
-		_players_tick = tick
+		_refresh_players()
 	slot.alert_until = tick + config.alert_ticks
-	_retier(slot)
+	_retier_now(slot)
 	if slot.interval != 0 and not slot.owed and slot.go_tick < 0:
 		slot.go_tick = tick
+		_mark(slot)
 
 
 ## Wakes the brain of [param npc] when [param target] is not empty. Connect a spawner's `target_changed` to this.
@@ -410,6 +444,37 @@ func _allowance() -> int:
 	return maxi(1, int(config.budget_ms * 1000.0 / maxf(_est_cost_us, 1.0)))
 
 
+## The slots with work this tick: first how many were skipped, then index times two, plus one when due a retier.
+func _sweep() -> PackedInt32Array:
+	var out := PackedInt32Array([0]) # perf-lint: allow alloc one list a tick
+	var skipped := 0
+	var retier_every := config.retier_interval
+	for i in _slots.size():
+		var phase := tick + _mix[i]
+		if phase % retier_every == 0:
+			out.append(i * 2 + 1)
+		elif _busy[i] == 0:
+			if _interval[i] == 0 or phase % _interval[i] != 0:
+				skipped += 1
+			else:
+				out.append(i * 2)
+	out[0] = skipped
+	return out
+
+
+## Writes the slot's grant into [member _busy]; call after changing [member Slot.owed] or [member Slot.go_tick].
+func _mark(slot: Slot) -> void:
+	if slot.live:
+		_busy[slot.index] = 1 if slot.owed or slot.go_tick >= 0 else 0
+
+
+func _defer(slot: Slot) -> void:
+	slot.owed = true
+	_mark(slot)
+	_owed.append(slot)
+	stats["deferred"] += 1
+
+
 func _thinks(slot: Slot) -> bool:
 	if not is_instance_valid(slot.brain):
 		return false
@@ -422,6 +487,26 @@ func _now_us() -> int:
 	if clock.is_valid():
 		return int(clock.call())
 	return Time.get_ticks_usec()
+
+
+func _refresh_players() -> void:
+	_players = _read_players()
+	_players_tick = tick
+	_walk = _native_walk()
+	if _walk != null:
+		_points = PackedVector3Array(_players)
+
+
+## gs-sim's walk, or null with [member native] off, the class missing or a hook overridden.
+func _native_walk() -> Object:
+	if not native:
+		return null
+	if not _native_tried:
+		_native_tried = true
+		if (ClassDB.class_exists(NATIVE_CLASS)
+				and not GSNativeHooks.overridden(self, GSNpcAiScheduler, HOOKS, "npc ai scheduler")):
+			_made = ClassDB.instantiate(NATIVE_CLASS)
+	return _made
 
 
 func _read_players() -> Array:
@@ -440,6 +525,22 @@ func _positions_from_group() -> Array:
 	return _player_buf
 
 
+## [method _retier], then the slot's interval into its column.
+func _retier_now(slot: Slot) -> void:
+	_retier(slot)
+	if slot.live:
+		_interval[slot.index] = slot.interval
+
+
+func _nearest(at: Vector3) -> float:
+	if _walk != null:
+		return _walk.nearest(_points, at)
+	var nearest := INF
+	for p: Vector3 in _players:
+		nearest = minf(nearest, at.distance_to(p))
+	return nearest
+
+
 func _retier(slot: Slot) -> void:
 	var tier := config.idle_tier
 	var at := Vector3.ZERO
@@ -448,10 +549,7 @@ func _retier(slot: Slot) -> void:
 		at = slot.npc.call(&"position")
 
 	if not _players.is_empty():
-		var nearest := INF
-		for p in _players:
-			nearest = minf(nearest, at.distance_to(p))
-		tier = _tier_for(nearest, slot.tier)
+		tier = _tier_for(_nearest(at), slot.tier)
 
 		if config.unseen_penalty > 0 and visibility_source.is_valid() and not visibility_source.call(at):
 			tier = mini(tier + config.unseen_penalty, TIERS - 1)
