@@ -1,11 +1,9 @@
 class_name GSNpcAiAvoidance
 extends Node
 
-## Opt-in local avoidance for NPC crowds: a safe velocity from the one an NPC wants, via [method steer].
-## The navigation server's RVO where [method rvo_supported], else an own velocity-obstacle pass; walls are physics' job.
-## Register with [method register_service]; NPCs in a calm scheduler tier skip it.
-## The own pass runs in gs-sim's [code]GSSimNpcAiAvoid[/code] where the library is loaded ([member native_enabled]),
-## with the same answers as the script pass, which stays for the web build and a missing library.
+## Opt-in local avoidance for NPC crowds, via [method steer]: the navigation server's RVO where [method rvo_supported], else an own pass
+## (walls are physics' job). Register with [method register_service]; NPCs in a calm scheduler tier skip it.
+## The own pass runs in gs-sim's [code]GSSimNpcAiAvoid[/code] where loaded ([member native_enabled]), same answers as script.
 
 const CHANNEL := "npc.ai.avoid"
 
