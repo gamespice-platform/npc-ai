@@ -260,7 +260,7 @@ static func surround(
 
 	var here := b.npc.position()
 	var group: Array
-	var positions: Array
+	var positions: PackedVector3Array
 	var facing: Vector3
 
 	# Who is waiting on this target and which way it faces are the same answer for every
@@ -275,28 +275,20 @@ static func surround(
 		facing = shared[2]
 	else:
 		group = b._waiting_with()
-		positions = []
 
-		for member in group:
-			positions.append(member.npc.position())
+		for member: GSNpcAiBrain in group:
+			var _p := positions.append(member.npc.position())
 
 		facing = b._enemy_facing(center)
 
 		if b.squad != null:
 			b.squad.remember(key, now, [group, positions, facing])
 
-	var focus := GSNpcAiTactics.mean_bearing(center, positions)
-
-	if facing.length_squared() > 0.0001:
-		var behind := atan2(-facing.z, -facing.x)
-		focus = lerp_angle(focus, behind, b.tactics())
-
 	# One place per spacing of arc, measured at the ring's radius.
 	var step := clampf(spacing * 1.4 / maxf(radius, 0.5), 0.2, PI)
-	var bearings := GSNpcAiTactics.spread_bearings(center, focus, positions, step)
-	var mine := group.find(b)
-	var bearing := bearings[mine] if mine >= 0 else focus
-	var point := GSNpcAiTactics.ring_toward(center, here, radius, bearing, b.flank_lead)
+	var point := GSNpcAiTactics.ring_place(
+		center, positions, group.find(b), here, facing, b.tactics(), radius, step, b.flank_lead
+	)
 
 	var flat := point - here
 	flat.y = 0.0

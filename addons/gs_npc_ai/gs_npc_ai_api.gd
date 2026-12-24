@@ -13,5 +13,6 @@ extends RefCounted
 
 # 9: GSNpcAiTreeWalker (GSNpcAiBrain.tree walked by gs-sim GSSimNpcAiTree; static native).
 # 10: GSNpcAiScheduler.native, its walk over the brains in gs-sim GSSimNpcAiSched.
-const LEVEL := 10
+# 11: GSNpcAiTactics.ring_place (GSNpcAiBrain.surround's place in the ring, gs-sim GSSimNpcAiRing; static native).
+const LEVEL := 11
 const OLDEST := 1

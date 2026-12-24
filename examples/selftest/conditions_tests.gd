@@ -409,6 +409,39 @@ func _squad_reports() -> void:
 	_check(registry.prune() == 1, "and an empty one is pruned")
 
 
+## [method GSNpcAiTactics.ring_place] in script, then gs-sim's against it to the bit where that is loaded.
+func _test_ring_place() -> void:
+	var pair := PackedVector3Array([Vector3(3, 0, 0), Vector3(3, 0, 0)])
+	var first := GSNpcAiTactics.ring_place(Vector3.ZERO, pair, 0, pair[0], Vector3.ZERO, 0.0, 4.0, 0.5, PI)
+	var second := GSNpcAiTactics.ring_place(Vector3.ZERO, pair, 1, pair[1], Vector3.ZERO, 0.0, 4.0, 0.5, PI)
+	_check(is_equal_approx(first.distance_to(second), 8.0 * sin(0.25)), "two waiters on one spot get a place each")
+
+	if not ClassDB.class_exists(GSNpcAiTactics.NATIVE_CLASS):
+		_check(true, "GameSpice Sim is not installed: ring place comparison skipped")
+		return
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1224
+	var differ := 0
+	for i in 600:
+		var center := Vector3(rng.randf_range(-40.0, 40.0), rng.randf(), rng.randf_range(-40.0, 40.0))
+		var ring := PackedVector3Array()
+		for _j in rng.randi_range(1, 20):
+			var _p := ring.append(center + Vector3(rng.randf_range(-8.0, 8.0), rng.randf(), rng.randf_range(-8.0, 8.0)))
+		var mine := rng.randi_range(-1, ring.size() - 1)
+		var facing := Vector3.ZERO if i % 5 == 0 else Vector3.RIGHT.rotated(Vector3.UP, rng.randf_range(-PI, PI))
+		var lean := rng.randf()
+		var step := rng.randf_range(0.2, PI)
+		var answers: Array[Vector3] = []
+		for native: bool in [true, false]:
+			GSNpcAiTactics.native = native
+			answers.append(GSNpcAiTactics.ring_place(center, ring, mine, ring[maxi(mine, 0)], facing, lean, 4.0, step, 0.8))
+		GSNpcAiTactics.native = true
+		if var_to_bytes(answers[0]) != var_to_bytes(answers[1]):
+			differ += 1
+	_check(differ == 0, "600 native ring places equal the script's to the bit", str(differ))
+
+
 func _test_tactics() -> void:
 	_section("tactics")
 
@@ -438,6 +471,8 @@ func _test_tactics() -> void:
 		"places round a ring are shared out in the order they stand, a step apart",
 		str(shared)
 	)
+
+	_test_ring_place()
 
 	var spots := PackedVector3Array([Vector3(1, 0, 0), Vector3(5, 0, 0), Vector3(3, 0, 0)])
 	_check(

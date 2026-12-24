@@ -6,6 +6,39 @@ extends RefCounted
 
 # No log channel: pure functions.
 
+const NATIVE_CLASS := &"GSSimNpcAiRing"
+
+## The process-wide switch: false keeps [method ring_place] in script.
+static var native: bool = true
+
+static var _ring: Object = null
+
+
+## Where the waiter [param mine] of [param positions] (-1 for none) walks at to surround [param center]: its place of [method spread_bearings],
+## the arc's middle leaning [param lean] (0..1) from where they stand toward the back of [param enemy_facing], reached by [method ring_toward].
+## One call into gs-sim's [code]GSSimNpcAiRing[/code] when loaded and [member native]; its INF (two waiters on one bearing) is settled in script.
+static func ring_place(
+	center: Vector3, positions: PackedVector3Array, mine: int, from: Vector3, enemy_facing: Vector3,
+	lean: float, radius: float, step: float, max_step: float
+) -> Vector3:
+	if native:
+		if _ring == null and ClassDB.class_exists(NATIVE_CLASS):
+			_ring = ClassDB.instantiate(NATIVE_CLASS)
+		if _ring != null:
+			var shape := PackedFloat64Array([lean, radius, step, max_step])
+			var at: Vector3 = _ring.place(center, positions, mine, from, enemy_facing, shape)
+			if at != Vector3.INF:
+				return at
+
+	var standing := Array(positions)
+	var focus := mean_bearing(center, standing)
+	if enemy_facing.length_squared() > 0.0001:
+		var behind := atan2(-enemy_facing.z, -enemy_facing.x)
+		focus = lerp_angle(focus, behind, lean)
+	var bearing := spread_bearings(center, focus, standing, step)[mine] if mine >= 0 else focus
+	return ring_toward(center, from, radius, bearing, max_step)
+
+
 ## A point on a ring of [param radius] round [param center], for an NPC at [param from], holding its own bearing.
 ## [param flank] radians toward the side opposite [param enemy_facing] is a lead angle, not a per-tick step
 ## (`rate * delta` lands inside any "arrived" distance); a zero [param enemy_facing] has no "behind".
