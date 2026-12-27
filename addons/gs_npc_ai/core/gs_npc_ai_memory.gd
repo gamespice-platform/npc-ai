@@ -70,7 +70,7 @@ var velocity_window: float = 0.6:
 			_tune()
 
 ## GameSpice Sim's [code]GSSimNpcAiSenses[/code]: it does every write, and [member _entries] mirrors what it
-## answers so reads stay in script. Null without GameSpice Sim, where nothing is learned.
+## answers as [Entry] values; every read asks it. Null without GameSpice Sim, where nothing is learned.
 var native: Object = null
 
 var _entries: Dictionary = {}
@@ -86,7 +86,7 @@ func sighted(id: StringName, position: Vector3, now: float) -> Entry:
 	if native == null:
 		return null
 
-	return mirror(id, native.sighted(id, position, now), now)
+	return mirror(id, native.sighted(id, position, now))
 
 
 ## Something heard at [param position], attributed to [param id].
@@ -95,8 +95,7 @@ func heard(id: StringName, position: Vector3, now: float) -> Entry:
 	if native == null:
 		return null
 
-	get_entry(id, now) # Drops an expired entry here too, so a relearned one is last in order.
-	return mirror(id, native.heard(id, position, now), now)
+	return mirror(id, native.heard(id, position, now))
 
 
 ## A squadmate's report. Taken only when newer than what this NPC knows.
@@ -107,13 +106,12 @@ func informed(
 	if native == null:
 		return false
 
-	get_entry(id, now) # As in heard.
 	var after: PackedFloat64Array = native.informed(id, position, velocity, seen_at, now)
 
 	if after.is_empty():
 		return false
 
-	mirror(id, after, seen_at)
+	mirror(id, after)
 	return true
 
 
@@ -122,15 +120,15 @@ func hurt_by(id: StringName, position: Vector3, amount: float, now: float) -> En
 	if native == null:
 		return null
 
-	return mirror(id, native.hurt_by(id, position, amount, now), now)
+	return mirror(id, native.hurt_by(id, position, amount, now))
 
 
-## Copies GameSpice Sim's answer for [param id] (see [member native]), from index [param at], into the mirror:
-## a new [Entry] when it is unknown or expired at [param now], so a caller holding the old one keeps it.
-func mirror(id: StringName, after: PackedFloat64Array, now: float, at: int = 0) -> Entry:
+## Copies GameSpice Sim's answer for [param id] (see [member native]), from index [param at], into its [Entry]:
+## a new one when it is unknown or was learned afresh, so a caller holding the old one keeps it.
+func mirror(id: StringName, after: PackedFloat64Array, at: int = 0) -> Entry:
 	var entry: Entry = _entries.get(id)
 
-	if entry == null or _expired(entry, now):
+	if entry == null or entry.first_seen != after[at + 6]:
 		entry = Entry.new()
 		entry.id = id
 		_entries[id] = entry
@@ -150,57 +148,37 @@ func _tune() -> void:
 		native.settings(forget_after, max_lead, max_lead_distance, velocity_window)
 
 
-func _expired(entry: Entry, now: float) -> bool:
-	return forget_after <= 0.0 or now - entry.last_known > forget_after
-
-
 ## The entry for [param id], or null once it is forgotten.
 func get_entry(id: StringName, now: float) -> Entry:
-	var entry: Entry = _entries.get(id)
-
-	if entry == null:
+	if native == null:
 		return null
 
-	if _expired(entry, now):
+	var row: PackedFloat64Array = native.get_entry(id, now)
+
+	if row.is_empty():
 		_entries.erase(id)
 		return null
 
-	return entry
+	return mirror(id, row)
 
 
 ## The most recently updated entry, or null. What a search goes after with no target.
 func freshest(now: float) -> Entry:
-	var best: Entry = null
+	if native == null:
+		return null
 
-	for id in _entries.keys():
-		var entry := get_entry(id, now)
-
-		if entry != null and (best == null or entry.last_known > best.last_known):
-			best = entry
-
-	return best
+	var found: Array = native.freshest(now)
+	return null if found.is_empty() else mirror(found[0], found[1])
 
 
 ## Where [param id] probably is now, leading its last known position by [param lead] (0..1 of [member max_lead]); [constant Vector3.INF] when forgotten.
 ## Horizontal only: a target that jumped is not predicted into the sky.
 func predicted(id: StringName, now: float, lead: float = 1.0) -> Vector3:
-	var entry := get_entry(id, now)
-
-	if entry == null:
-		return Vector3.INF
-
-	return predict_entry(entry, now, lead)
+	return Vector3.INF if native == null else native.predict(id, now, lead)
 
 
 func predict_entry(entry: Entry, now: float, lead: float = 1.0) -> Vector3:
-	var flat := Vector3(entry.velocity.x, 0.0, entry.velocity.z)
-	var seconds := clampf(now - entry.last_known, 0.0, max_lead) * clampf(lead, 0.0, 1.0)
-	var offset := flat * seconds
-
-	if offset.length() > max_lead_distance:
-		offset = offset.normalized() * max_lead_distance
-
-	return entry.position + offset
+	return predicted(entry.id, now, lead)
 
 
 func forget(id: StringName) -> void:
@@ -222,17 +200,17 @@ func clear() -> void:
 func entries(now: float) -> Array[Entry]:
 	var out: Array[Entry] = []
 
-	for id in _entries.keys():
-		var entry := get_entry(id, now)
+	if native == null:
+		return out
 
-		if entry != null:
-			out.append(entry)
+	for id in native.ids(now):
+		out.append(get_entry(id, now))
 
 	return out
 
 
 func size() -> int:
-	return _entries.size()
+	return 0 if native == null else native.size()
 
 
 func describe_lines(now: float) -> PackedStringArray:

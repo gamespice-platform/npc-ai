@@ -252,12 +252,15 @@ func neighbours(radius: float) -> Array:
 
 ## The push away from the neighbours within [param spacing] of [param here], blended in by [method steer_with_spacing] and [method surround].
 ## Asks the director's [GSNpcAiCrowd] (one hash a tick, native with gs-sim) when it lists its NPCs, else [method neighbours].
-## A host with its own crowd index overrides it (see [GSNpcAiCrowd]).
+## A host with its own crowd index overrides it (see [GSNpcAiCrowd]). Without GameSpice Sim nobody pushes.
 func separation(here: Vector3, spacing: float, right: Vector3) -> Vector3:
 	var crowd := _live_crowd()
 	if crowd != null:
 		return crowd.separation(npc.instance_id, here, spacing, right)
-	return GSNpcAiSteering.separate(here, neighbours(spacing), spacing, right)
+	var steering := GSNpcAiSteering.native()
+	if steering == null:
+		return Vector3.ZERO
+	return steering.separate(here, PackedVector3Array(neighbours(spacing)), spacing, right)
 
 
 ## The director's [GSNpcAiCrowd] while this brain's NPC lives, looked up again only when the director changes; else null.
@@ -327,28 +330,23 @@ func steer_with_spacing(
 ## [method separation]'s push off the crowd within [param spacing], blended, flat and unit (zero when they cancel).
 ## With a native [GSNpcAiCrowd] it is one gs-sim call ([method GSNpcAiCrowd.spaced_direction]); hosts may still override it.
 func _spaced_direction(here: Vector3, goal: Vector3, spacing: float) -> Vector3:
-	# gs-sim's crowd answers the whole blend in one call, to the bit; INF means the script blend below.
+	# gs-sim's crowd answers the whole blend in one call; INF means this NPC is not in it.
 	var crowd := _live_crowd()
 	if crowd != null:
 		var fast := crowd.spaced_direction(npc.instance_id, here, goal, spacing, npc.facing())
 		if fast != Vector3.INF:
 			return fast
 
-	var wanted := GSNpcAiSteering.seek(here, goal)
+	var steering := GSNpcAiSteering.native()
+	if steering == null:
+		return Vector3.ZERO
 
 		# The NPC's own right as the tie-break for a stack: it differs per NPC, so two stacked NPCs are shoved
 		# apart in different directions, not travel as a tower. From `facing()` turned a quarter turn about Y,
-		# not a basis: `global_transform` does not exist on a [Node2D], and a 2D game errored once per NPC per tick.
+		# not a basis: `global_transform` does not exist on a [Node2D].
 	var forward := npc.facing()
 	var right := Vector3(-forward.z, 0.0, forward.x)
-	var apart := separation(here, spacing, right)
-
-		# Separation is weighted below seeking: equal weights make a crowd that spreads out and stops arriving,
-		# since at a doorway the pushes cancel the seek and the horde mills about outside, which reads as a
-		# broken pathfinder.
-	var direction := wanted * 1.0 + apart * 0.6
-	direction.y = 0.0
-	return direction.normalized() if direction.length() > 0.001 else Vector3.ZERO
+	return steering.spaced(here, goal, separation(here, spacing, right))
 
 
 ## The enabled avoidance node on the registry, or null; looked for about once a second.

@@ -38,7 +38,7 @@ static func of(director: Node) -> GSNpcAiCrowd:
 
 
 ## The push away from the others within [param spacing] of [param here] for the NPC [param id],
-## as [method GSNpcAiSteering.separate] over everybody within two spacings. Refills first when the
+## as GameSpice Sim's [code]GSSimNpcSteer.separate[/code] over everybody within two spacings. Refills first when the
 ## director has ticked since.
 func separation(id: int, here: Vector3, spacing: float, right: Vector3) -> Vector3:
 	_refresh()

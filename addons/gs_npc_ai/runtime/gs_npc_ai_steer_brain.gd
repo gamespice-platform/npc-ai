@@ -18,13 +18,14 @@ func is_thread_safe() -> bool:
 
 
 func _npc_gather(delta: float) -> Variant:
-	if npc == null or not npc.is_alive():
+	if npc == null or not npc.is_alive() or GSNpcAiSteering.native() == null:
 		return null
 	var spacing := tune(&"spacing", 1.6)
 	var forward := npc.facing()
 	var here := npc.position()
 	return {
 		"here": here,
+		"steering": GSNpcAiSteering.native(),
 		"goal": target_position() if npc.has_target() else Vector3.INF,
 		# The crowd's push is read here on the main thread (one hash a tick, native with gs-sim); decide stays pure.
 		"apart": separation(here, spacing, Vector3(-forward.z, 0.0, forward.x)),
@@ -39,20 +40,10 @@ func _npc_gather(delta: float) -> Variant:
 func _npc_decide(data: Variant) -> Variant:
 	if data == null:
 		return null
-	var here: Vector3 = data["here"]
-	var goal: Vector3 = data["goal"]
-	var angle: float = data["angle"]
-	var wanted := Vector3.ZERO
-	if goal != Vector3.INF:
-		wanted = GSNpcAiSteering.seek(here, goal)
-	else:
-		angle = GSNpcAiSteering.wander(angle, data["jitter"], data["seed"])
-		wanted = GSNpcAiSteering.angle_to_direction(angle)
-	var apart: Vector3 = data["apart"]
-	var dir := wanted + apart * 0.6
-	dir.y = 0.0
-	dir = dir.normalized() if dir.length() > 0.001 else Vector3.ZERO
-	return {"dir": dir, "angle": angle, "speed": data["speed"], "delta": data["delta"]}
+	var out: PackedFloat64Array = data["steering"].wish(
+		data["here"], data["goal"], data["apart"], data["angle"], data["jitter"], data["seed"]
+	)
+	return {"dir": Vector3(out[0], 0.0, out[1]), "angle": out[2], "speed": data["speed"], "delta": data["delta"]}
 
 
 func _npc_apply(intent: Variant) -> void:

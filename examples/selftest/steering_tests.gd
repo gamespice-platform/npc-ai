@@ -1,34 +1,20 @@
 extends "res://examples/selftest/selftest_base.gd"
 
-## Steering, crowd-grid, wander and pursuit sections.
+## Steering and wander sections.
 
 
 func _test_steering() -> void:
 	_section("steering")
 
-	var seek := GSNpcAiSteering.seek(Vector3.ZERO, Vector3(10, 5, 0))
-	_check(seek.is_equal_approx(Vector3.RIGHT), "seek points at the goal")
-	_check(seek.y == 0.0, "and never up a slope", "the vertical is the ground's business")
+	var steering := GSNpcAiSteering.native()
 
-	var flee := GSNpcAiSteering.flee(Vector3.ZERO, Vector3(10, 0, 0))
-	_check(flee.is_equal_approx(Vector3.LEFT), "flee points away")
-
-	var far := GSNpcAiSteering.arrive(Vector3.ZERO, Vector3(20, 0, 0), 5.0)
-	var near := GSNpcAiSteering.arrive(Vector3.ZERO, Vector3(1, 0, 0), 5.0)
-	_check(far.length() > 0.99, "arrive is at full speed far away")
-	_check(
-		near.length() < 0.25,
-		"and slows as it gets there",
-		"an NPC without this overshoots and reads as indecisive"
-	)
-
-	var crowded := GSNpcAiSteering.separate(
-		Vector3.ZERO, [Vector3(1, 0, 0), Vector3(0, 0, 1)], 3.0
+	var crowded := steering.separate(
+		Vector3.ZERO, PackedVector3Array([Vector3(1, 0, 0), Vector3(0, 0, 1)]), 3.0, Vector3.ZERO
 	)
 	_check(crowded.x < 0.0 and crowded.z < 0.0, "separation pushes away from a crowd")
 
-	var touching := GSNpcAiSteering.separate(Vector3.ZERO, [Vector3(0.1, 0, 0)], 3.0)
-	var distant := GSNpcAiSteering.separate(Vector3.ZERO, [Vector3(2.9, 0, 0)], 3.0)
+	var touching := steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(0.1, 0, 0)]), 3.0, Vector3.ZERO)
+	var distant := steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(2.9, 0, 0)]), 3.0, Vector3.ZERO)
 	_check(
 		touching.length() > 0.0 and distant.length() >= 0.0,
 		"and something nearly touching pushes harder than something at the edge",
@@ -36,21 +22,21 @@ func _test_steering() -> void:
 	)
 
 	_check(
-		GSNpcAiSteering.separate(Vector3.ZERO, [Vector3(50, 0, 0)], 3.0) == Vector3.ZERO,
+		steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(50, 0, 0)]), 3.0, Vector3.ZERO) == Vector3.ZERO,
 		"and something outside the radius does not push at all"
 	)
 
 	# One NPC directly on top of another. The horizontal offset is nothing, so without
 	# a tie-break the push is nothing and the pair stays stacked for ever — which is
 	# exactly what happened in this addon's own crowd test before the tie-break existed.
-	var stacked := GSNpcAiSteering.separate(Vector3.ZERO, [Vector3(0, -1.4, 0)], 1.6)
+	var stacked := steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(0, -1.4, 0)]), 1.6, Vector3.ZERO)
 	_check(
 		stacked == Vector3.ZERO,
 		"a stacked pair cannot be separated by a horizontal push alone"
 	)
 
-	var broken_apart := GSNpcAiSteering.separate(
-		Vector3.ZERO, [Vector3(0, -1.4, 0)], 1.6, Vector3.RIGHT
+	var broken_apart := steering.separate(
+		Vector3.ZERO, PackedVector3Array([Vector3(0, -1.4, 0)]), 1.6, Vector3.RIGHT
 	)
 	_check(
 		broken_apart.is_equal_approx(Vector3.RIGHT),
@@ -58,22 +44,18 @@ func _test_steering() -> void:
 		"measured: a capsule perched on another's head, chasing perfectly, at a dead stop"
 	)
 
-	var blended := GSNpcAiSteering.blend([
-		[Vector3.RIGHT, 1.0], [Vector3.FORWARD, 1.0]
-	])
-	_check(absf(blended.length() - 1.0) < 0.001, "a blend is normalised",
-		"or an NPC runs faster when two urges happen to agree")
 	_done()
 
 
 func _test_wander() -> void:
 	_section("wander")
 
+	var steering := GSNpcAiSteering.native()
 	var angle := 0.0
 	var angles: Array[float] = []
 
 	for i in 60:
-		angle = GSNpcAiSteering.wander(angle, 0.3, i)
+		angle = steering.wander(angle, 0.3, i)[0]
 		angles.append(angle)
 
 	var biggest_step := 0.0
@@ -95,91 +77,11 @@ func _test_wander() -> void:
 
 	var again := 0.0
 	for i in 60:
-		again = GSNpcAiSteering.wander(again, 0.3, i)
+		again = steering.wander(again, 0.3, i)[0]
 
 	_check(
 		absf(again - angle) < 0.0001,
 		"and it is deterministic, so a suite can replay a horde",
 		"a global RNG makes one NPC's wandering depend on how many wandered first"
 	)
-	_done()
-
-
-func _test_pursuit_and_avoidance() -> void:
-	_section("pursuit and avoidance")
-
-	var from := Vector3.ZERO
-	var target := Vector3(10, 0, 0)
-	var running := Vector3(0, 0, 6)
-
-	var straight := GSNpcAiSteering.seek(from, target)
-	var led := GSNpcAiSteering.pursue(from, target, running, 5.0)
-
-	_check(
-		led.z > straight.z + 0.05,
-		"pursuit aims ahead of a crossing target rather than at it",
-		"a tail chase never closes, and reads as an NPC slower than it is"
-	)
-	_check(
-		GSNpcAiSteering.pursue(from, target, running, 0.0) == straight,
-		"and falls back to a plain seek when the chaser has no speed to predict over"
-	)
-
-	var evading := GSNpcAiSteering.evade(from, target, running, 5.0)
-	_check(
-		evading.dot(straight) < 0.0,
-		"evasion goes the other way"
-	)
-	_check(
-		evading.z < 0.0,
-		"and away from where the threat is going, not from where it is"
-	)
-
-	# A barrel dead ahead. The NPC must go round it rather than stop in front of it:
-	# braking is what makes a crowd pile up at a doorway and never resolve.
-	var barrel := [{"position": Vector3(3, 0, 0), "radius": 1.0}]
-	var heading := Vector3(1, 0, 0)
-	var dodged := GSNpcAiSteering.avoid(heading, from, barrel, 5.0, 0.5)
-
-	_check(
-		absf(dodged.z) > 0.05,
-		"an obstacle in the way deflects the heading sideways",
-		"z = %.2f" % dodged.z
-	)
-	_check(dodged.x > 0.0, "and does not stop the NPC walking")
-	_check(
-		is_equal_approx(dodged.length(), 1.0),
-		"the result is a direction"
-	)
-
-	var behind := [{"position": Vector3(-3, 0, 0), "radius": 1.0}]
-	_check(
-		GSNpcAiSteering.avoid(heading, from, behind, 5.0, 0.5) == heading,
-		"something behind is not in the way"
-	)
-
-	var beside := [{"position": Vector3(3, 0, 8), "radius": 1.0}]
-	_check(
-		GSNpcAiSteering.avoid(heading, from, beside, 5.0, 0.5) == heading,
-		"and neither is something to one side of the line being walked"
-	)
-
-	_check(
-		not GSNpcAiSteering.is_way_clear(heading, from, barrel, 5.0, 0.5),
-		"is_way_clear says no with a barrel ahead"
-	)
-	_check(
-		GSNpcAiSteering.is_way_clear(heading, from, barrel, 1.0, 0.5),
-		"and yes when the look-ahead stops short of it"
-	)
-	_check(
-		GSNpcAiSteering.is_way_clear(heading, from, [], 5.0, 0.5),
-		"and yes with nothing in the world at all"
-	)
-
-	# Two NPCs approaching the same barrel head-on must not dance: both are deflected
-	# the same way, because the side is chosen from the geometry and not at random.
-	var first := GSNpcAiSteering.avoid(heading, from, barrel, 5.0, 0.5)
-	var second := GSNpcAiSteering.avoid(heading, from, barrel, 5.0, 0.5)
-	_check(first == second, "the deflection is the same every time it is asked")
 	_done()

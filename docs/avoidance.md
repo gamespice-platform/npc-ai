@@ -1,6 +1,6 @@
 # Local avoidance
 
-`GSNpcAiAvoidance` turns the velocity an NPC wants into one that does not walk through the NPCs around it. It is opt-in: with no node registered, or `GSNpcAiAvoidanceConfig.enabled` false (the default), `steer_with_spacing` behaves exactly as before. It sits on top of `GSNpcAiSteering.separate`, which still keeps the resting spacing; this pass is for NPCs that are moving.
+`GSNpcAiAvoidance` turns the velocity an NPC wants into one that does not walk through the NPCs around it. It is opt-in: with no node registered, or `GSNpcAiAvoidanceConfig.enabled` false (the default), `steer_with_spacing` behaves exactly as before. It sits on top of `GSNpcAiBrain.separation`, which still keeps the resting spacing; this pass is for NPCs that are moving.
 
 ## Wiring
 

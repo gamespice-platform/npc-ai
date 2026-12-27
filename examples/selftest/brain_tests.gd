@@ -644,13 +644,11 @@ func _test_steer_brain_crowd() -> void:
 		var forward := npc.facing()
 		var right := Vector3(-forward.z, 0.0, forward.x)
 		var here := npc.position()
-		var want := GSNpcAiSteering.separate(here, brain.neighbours(1.6), 1.6, right)
+		var want: Vector3 = GSNpcAiSteering.native().separate(here, PackedVector3Array(brain.neighbours(1.6)), 1.6, right)
 		worst = maxf(worst, want.distance_to(crowd.separation(npc.instance_id, here, 1.6, right)))
 		checked += 1
 		var goal := here + Vector3(float(checked % 7) - 3.0, 0.5, 6.0)
-		var blend := GSNpcAiSteering.seek(here, goal) * 1.0 + crowd.separation(npc.instance_id, here, 1.6, right) * 0.6
-		blend.y = 0.0
-		blend = blend.normalized() if blend.length() > 0.001 else Vector3.ZERO
+		var blend: Vector3 = GSNpcAiSteering.native().spaced(here, goal, crowd.separation(npc.instance_id, here, 1.6, right))
 		spaced_same = spaced_same and crowd.spaced_direction(npc.instance_id, here, goal, 1.6, forward) == blend
 	spawner.queue_free()
 	_check(checked > 0 and worst < 0.0001, "the crowd's push equals neighbours + separate", "worst %f over %d" % [worst, checked])

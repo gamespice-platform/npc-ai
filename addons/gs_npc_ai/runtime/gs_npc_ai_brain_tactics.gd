@@ -102,7 +102,7 @@ func search(ctx: GSNpcAiContext, speed: float, spacing: float = 1.6) -> GSNpcAiN
 	# finds somebody, and the cone points where the NPC faces.
 	var heading := blackboard.get_float(KEY_SEARCH_HEADING, ctx.now, 0.0)
 	var glance_yaw := character.glance_offset(ctx.now) if character != null else 0.0
-	face(GSNpcAiSteering.angle_to_direction(heading + sin(looked * 2.2) * 1.2 + glance_yaw))
+	face(Vector3.BACK.rotated(Vector3.UP, heading + sin(looked * 2.2) * 1.2 + glance_yaw))
 
 	return GSNpcAiNode.Status.RUNNING
 

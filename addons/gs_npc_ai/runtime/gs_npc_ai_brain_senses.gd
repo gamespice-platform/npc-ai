@@ -95,7 +95,7 @@ func _sense_native(c: GSNpcAiConditions, at: Vector3, now: float) -> GSNpcAiMemo
 	if out.size() == 1:
 		return null
 
-	return memory.mirror(npc.target_id, out, now, 1)
+	return memory.mirror(npc.target_id, out, 1)
 
 
 ## Hears what the world's [GSNpcAiSounds] has said since the last think.

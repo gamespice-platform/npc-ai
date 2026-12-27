@@ -101,13 +101,11 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | What an NPC remembers, and for how long | `GSNpcAiBlackboard.put(key, value, now, lifetime)` |
 | What a squad shares | `GSNpcAiBlackboard.parent` |
 | How a crowd spaces itself | `GSNpcAiBrain.steer_with_spacing`, and the weights in it |
-| How aimless movement looks | `GSNpcAiSteering.wander` |
+| How aimless movement looks | gs-sim `GSSimNpcSteer.wander` (`GSNpcAiSteering.native()`) |
 | Who an NPC is (how fast it notices, how well it shoots) | `GSNpcAiCharacter`, one of its four presets, or `"skill"` in the definition's meta |
 | How hard the game is | the character, per NPC; a server moves all of them with `GSNpcAiSkill` (`npc_skill`, `npc_reaction_scale`, `npc_reaction_min`) |
 | Where a lost target is looked for, and for how long | `GSNpcAiBrain.search`, and the character's `memory_time` |
 | What being hurt by somebody unseen does | `GSNpcAiBrain.damaged` → `_hurt_by`, and the character's `vengefulness` |
-| How a chaser closes on a runner | `GSNpcAiSteering.pursue` / `evade` |
-| How an NPC gets round the furniture | `GSNpcAiSteering.avoid` / `is_way_clear` |
 | What happens when an action gets stuck | `GSNpcAiDecorator.TimeLimit` |
 | How an NPC varies what it does | `GSNpcAiRandomSelector`, or `RandomChance` |
 | What ends a long action | `GSNpcAiDecorator.Interrupt` over `GSNpcAiConditions`; a game's own conditions from `GAME_FIRST` |
