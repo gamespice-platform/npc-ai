@@ -3,7 +3,8 @@ extends Node
 
 ## Opt-in level-of-detail time-slicer for NPC brains: a brain asks [method admit] before each think.
 ## Tier comes from distance to the nearest player, visibility and target; phases come from the NPC seed.
-## [method advance] must run before the brains it gates; its walk is gs-sim's; without the library no brain is granted by the walk.
+## [method advance] must run before the brains it gates; its walk and tiers are gs-sim's; without the library no brain is
+## granted by the walk and every brain stays in the idle tier.
 
 const CHANNEL := "npc.ai.sched"
 
@@ -75,6 +76,12 @@ var _busy := PackedByteArray()
 ## gs-sim's walk, null without the library; [member _points] is [member _players] packed for it.
 var _walk: Object = null
 var _points := PackedVector3Array()
+
+## The brains being retiered and what [member _walk] tiers them by, parallel.
+var _due: Array[Slot] = []
+var _due_at := PackedVector3Array()
+var _due_tier := PackedInt32Array()
+var _due_flags := PackedByteArray()
 
 
 class Slot extends RefCounted:
@@ -237,11 +244,14 @@ func advance(delta: float) -> void:
 	stats["skipped"] += due[0]
 	for k in range(1, due.size()):
 		var at := due[k] >> 1
+		if at < _slots.size() and due[k] & 1:
+			_retier(_slots[at])
+	_retier_gathered()
+	for k in range(1, due.size()):
+		var at := due[k] >> 1
 		if at >= _slots.size():
 			continue
 		var slot := _slots[at]
-		if due[k] & 1:
-			_retier_now(slot)
 		# A grant stays until the brain asks, so a host ticking slower than this loop starves nobody.
 		if slot.owed or slot.go_tick >= 0:
 			continue
@@ -487,60 +497,51 @@ func _positions_from_group() -> Array:
 	return _player_buf
 
 
-## [method _retier], then the slot's interval into its column.
+## Retiers one brain at once: a registration or a wake.
 func _retier_now(slot: Slot) -> void:
 	_retier(slot)
-	if slot.live:
-		_interval[slot.index] = slot.interval
+	_retier_gathered()
 
 
-func _nearest(at: Vector3) -> float:
-	return _walk.nearest(_points, at) if _walk != null else INF
-
-
+## Adds the slot to the batch: its NPC's position and target, and whether any player sees it.
 func _retier(slot: Slot) -> void:
-	var tier := config.idle_tier
 	var at := Vector3.ZERO
-
 	if slot.npc != null:
 		at = slot.npc.call(&"position")
 
-	if not _players.is_empty():
-		tier = _tier_for(_nearest(at), slot.tier)
-
-		if config.unseen_penalty > 0 and visibility_source.is_valid() and not visibility_source.call(at):
-			tier = mini(tier + config.unseen_penalty, TIERS - 1)
-
+	var flags := 0
 	if tick < slot.alert_until or (slot.npc != null and slot.npc.call(&"has_target")):
-		tier = mini(tier, config.engaged_max_tier)
+		flags |= 1
+	if not _players.is_empty() and config.unseen_penalty > 0 and visibility_source.is_valid() \
+			and not visibility_source.call(at):
+		flags |= 2
 
-	slot.tier = tier
-	match tier:
-		0: slot.interval = 1
-		1: slot.interval = config.tier1_interval
-		2: slot.interval = config.tier2_interval
-		_: slot.interval = config.tier3_interval
-
-
-func _tier_for(distance: float, current: int) -> int:
-	var raw := TIERS - 1
-	if distance < config.full_range:
-		raw = 0
-	elif distance < config.mid_range:
-		raw = 1
-	elif distance < config.far_range:
-		raw = 2
-	# Calmer only once clear of the edge by the margin.
-	if current >= 0 and raw > current and current < TIERS - 1 and distance < _edge(current) + config.hysteresis:
-		return current
-	return raw
+	_due.append(slot)
+	_due_at.append(at)
+	_due_tier.append(slot.tier)
+	_due_flags.append(flags)
 
 
-func _edge(i: int) -> float:
-	match i:
-		0: return config.full_range
-		1: return config.mid_range
-		_: return config.far_range
+## Tiers the batch in one call, writing each tier and interval back.
+func _retier_gathered() -> void:
+	if _due.is_empty():
+		return
+	var tiers := PackedInt32Array()
+	if _walk != null:
+		_walk.set_bands(config.full_range, config.mid_range, config.far_range, config.hysteresis,
+			config.unseen_penalty, config.engaged_max_tier, config.idle_tier,
+			config.tier1_interval, config.tier2_interval, config.tier3_interval)
+		tiers = _walk.retier(_points, _due_at, _due_tier, _due_flags)
+	for i in _due.size():
+		var slot := _due[i]
+		slot.tier = tiers[i * 2] if not tiers.is_empty() else config.idle_tier
+		slot.interval = tiers[i * 2 + 1] if not tiers.is_empty() else 1
+		if slot.live:
+			_interval[slot.index] = slot.interval
+	_due.clear()
+	_due_at.clear()
+	_due_tier.clear()
+	_due_flags.clear()
 
 
 func _prune_caches() -> void:
