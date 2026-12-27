@@ -50,7 +50,8 @@ class Sound:
 		]
 
 
-var _sounds: Array[Sound] = []
+## The live sounds, in gs-sim's [code]GSSimNpcSounds[/code]; without GameSpice Sim nothing is heard.
+var _board: Variant = ClassDB.instantiate(&"GSSimNpcSounds") if ClassDB.class_exists(&"GSSimNpcSounds") else null
 var _next_id: int = 1
 
 
@@ -76,11 +77,8 @@ func emit(
 	sound.expires_at = now + maxf(duration, 0.0)
 	_next_id += 1
 
-	_prune(now)
-	_sounds.append(sound)
-
-	if _sounds.size() > CAPACITY:
-		_sounds.remove_at(0)
+	if _board != null:
+		_board.add(sound, sound.id, now, sound.expires_at, sound.position, sound.radius, CAPACITY)
 
 	return sound.id
 
@@ -89,30 +87,8 @@ func emit(
 ## [param hearing] scales every radius (a character's alertness), so an attentive NPC hears a shot further off.
 func audible(at: Vector3, now: float, hearing: float = 1.0, after_id: int = 0) -> Array[Sound]:
 	var out: Array[Sound] = []
-
-	# Ids rise along the list (appended, dropped from the front), so start past after_id.
-	var lo := 0
-	var hi := _sounds.size()
-
-	while lo < hi:
-		var mid := (lo + hi) >> 1
-
-		if _sounds[mid].id <= after_id:
-			lo = mid + 1
-		else:
-			hi = mid
-
-	for i in range(lo, _sounds.size()):
-		var sound := _sounds[i]
-
-		if sound.expires_at < now:
-			continue
-
-		var reach := sound.radius * maxf(hearing, 0.0)
-
-		if at.distance_squared_to(sound.position) <= reach * reach:
-			out.append(sound)
-
+	if _board != null:
+		out.assign(_board.audible(at, now, hearing, after_id))
 	return out
 
 
@@ -122,32 +98,13 @@ func last_id() -> int:
 	return _next_id - 1
 
 
-func _prune(now: float) -> void:
-	var stale := false
-
-	for sound in _sounds:
-		if sound.expires_at < now:
-			stale = true
-			break
-
-	if not stale:
-		return
-
-	var keep: Array[Sound] = []
-
-	for sound in _sounds:
-		if sound.expires_at >= now:
-			keep.append(sound)
-
-	_sounds = keep
-
-
 func size() -> int:
-	return _sounds.size()
+	return 0 if _board == null else _board.size()
 
 
 func clear() -> void:
-	_sounds.clear()
+	if _board != null:
+		_board.clear()
 
 
 func attach(director: Node) -> void:
@@ -165,7 +122,7 @@ static func of(director: Object) -> GSNpcAiSounds:
 func describe_lines(now: float) -> PackedStringArray:
 	var out := PackedStringArray()
 
-	for sound in _sounds:
+	for sound: Sound in ([] if _board == null else _board.all()):
 		if sound.expires_at >= now:
 			out.append(sound.describe(now))
 

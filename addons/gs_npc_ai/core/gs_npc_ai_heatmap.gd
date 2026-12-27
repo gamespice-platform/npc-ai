@@ -24,41 +24,19 @@ var half_life: float = 600.0
 ## something that is not on a floor.
 var capacity: int = 4096
 
-## Channel -> { Vector2i cell -> [weight, last_updated] }.
-var _channels: Dictionary = {}
-## Read-only stand-in for a channel with no cells, so lookups allocate nothing.
-const _NONE := {}
+## The cells, in gs-sim's [code]GSSimNpcHeat[/code]; without GameSpice Sim nothing is learned.
+var _heat: Variant = ClassDB.instantiate(&"GSSimNpcHeat") if ClassDB.class_exists(&"GSSimNpcHeat") else null
 
 
 ## Adds [param weight] at [param position] in [param channel], at [param now].
 func record(channel: StringName, position: Vector3, now: float, weight: float = 1.0) -> void:
-	var cells: Dictionary = _channels.get(channel, _NONE)
-	if cells.is_read_only():
-		cells = {}
-		_channels[channel] = cells
-	var key := cell_of(position)
-	var found: Variant = cells.get(key)
-	if found is Array:
-		# Updated in place: a heat source records every tick, and a fresh pair per call is garbage.
-		var entry: Array = found
-		entry[0] = _decayed(float(entry[0]), float(entry[1]), now) + weight
-		entry[1] = now
-	else:
-		cells[key] = [weight, now]
-
-	if cells.size() > capacity:
-		_evict(cells, now)
+	if _heat != null:
+		_heat.record(channel, position, now, weight, cell_size, half_life, capacity)
 
 
 ## The weight of [param channel] at [param position], decayed to [param now].
 func value_at(channel: StringName, position: Vector3, now: float) -> float:
-	var cells: Dictionary = _channels.get(channel, _NONE)
-	var entry: Variant = cells.get(cell_of(position))
-
-	if not (entry is Array):
-		return 0.0
-
-	return _decayed(float(entry[0]), float(entry[1]), now)
+	return 0.0 if _heat == null else _heat.value_at(channel, position, now, cell_size, half_life)
 
 
 ## The centres of the [param count] hottest cells of [param channel] within [param radius]
@@ -71,30 +49,9 @@ func hottest(
 	count: int = 4,
 	minimum: float = 0.5
 ) -> Array[Vector3]:
-	var cells: Dictionary = _channels.get(channel, _NONE)
-	var scored: Array = []
-	var radius_sq := radius * radius
-
-	for key in cells.keys():
-		var centre := centre_of(key)
-		var flat := centre - Vector3(near.x, centre.y, near.z)
-
-		if flat.length_squared() > radius_sq:
-			continue
-
-		var entry: Array = cells[key]
-		var weight := _decayed(float(entry[0]), float(entry[1]), now)
-
-		if weight >= minimum:
-			scored.append([weight, centre])
-
-	scored.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
-
 	var out: Array[Vector3] = []
-
-	for i in mini(count, scored.size()):
-		out.append(scored[i][1])
-
+	if _heat != null:
+		out.assign(_heat.hottest(channel, near, now, count, PackedFloat64Array([cell_size, half_life, radius, minimum])))
 	return out
 
 
@@ -102,21 +59,7 @@ func hottest(
 ## the directions to the hotter neighbouring cells. What an ambusher faces — the way the
 ## traffic comes from. Zero where there is no gradient.
 func flow_at(channel: StringName, position: Vector3, now: float) -> Vector3:
-	var here := value_at(channel, position, now)
-	var sum := Vector3.ZERO
-
-	for dx in [-1, 0, 1]:
-		for dz in [-1, 0, 1]:
-			if dx == 0 and dz == 0:
-				continue
-
-			var offset := Vector3(dx, 0, dz) * cell_size
-			var gain := value_at(channel, position + offset, now) - here
-
-			if gain > 0.0:
-				sum += offset.normalized() * gain
-
-	return sum.normalized() if sum.length_squared() > 0.0001 else Vector3.ZERO
+	return Vector3.ZERO if _heat == null else _heat.flow_at(channel, position, now, cell_size, half_life)
 
 
 func cell_of(position: Vector3) -> Vector2i:
@@ -128,35 +71,13 @@ func centre_of(cell: Vector2i) -> Vector3:
 	return Vector3((float(cell.x) + 0.5) * cell_size, 0.0, (float(cell.y) + 0.5) * cell_size)
 
 
-func _decayed(weight: float, at: float, now: float) -> float:
-	if half_life <= 0.0 or now <= at:
-		return weight
-
-	return weight * pow(0.5, (now - at) / half_life)
-
-
-func _evict(cells: Dictionary, now: float) -> void:
-	var coldest: Variant = null
-	var coldest_weight := INF
-
-	for key in cells.keys():
-		var entry: Array = cells[key]
-		var weight := _decayed(float(entry[0]), float(entry[1]), now)
-
-		if weight < coldest_weight:
-			coldest_weight = weight
-			coldest = key
-
-	if coldest != null:
-		cells.erase(coldest)
-
-
 func cell_count(channel: StringName) -> int:
-	return (_channels.get(channel, _NONE) as Dictionary).size()
+	return 0 if _heat == null else _heat.cell_count(channel)
 
 
 func clear() -> void:
-	_channels.clear()
+	if _heat != null:
+		_heat.clear()
 
 
 
@@ -165,18 +86,11 @@ func clear() -> void:
 func to_dictionary(now: float) -> Dictionary:
 	var channels := {}
 
-	for channel in _channels.keys():
+	for channel: StringName in ([] if _heat == null else _heat.channel_names()):
+		var flat: PackedFloat64Array = _heat.rows(channel, now, cell_size, half_life)
 		var rows: Array = []
-		var cells: Dictionary = _channels[channel]
-
-		for key in cells.keys():
-			var entry: Array = cells[key]
-			var weight := _decayed(float(entry[0]), float(entry[1]), now)
-
-			# Cells that have cooled to nothing are not worth a line in a file.
-			if weight >= 0.01:
-				rows.append([key.x, key.y, snappedf(weight, 0.001)])
-
+		for i in range(0, flat.size(), 3):
+			rows.append([int(flat[i]), int(flat[i + 1]), flat[i + 2]])
 		channels[String(channel)] = rows
 
 	return {"version": 1, "cell_size": cell_size, "half_life": half_life, "channels": channels}
@@ -203,13 +117,14 @@ static func from_dictionary(data: Dictionary, now: float = 0.0) -> GSResult:
 		if not (rows is Array):
 			continue
 
-		var cells := {}
+		var flat := PackedFloat64Array()
 
 		for row in rows:
 			if row is Array and (row as Array).size() >= 3:
-				cells[Vector2i(int(row[0]), int(row[1]))] = [float(row[2]), now]
+				flat.append_array(PackedFloat64Array([float(row[0]), float(row[1]), float(row[2])]))
 
-		out._channels[StringName(channel)] = cells
+		if out._heat != null:
+			out._heat.load(StringName(channel), flat, now)
 
 	return GSResult.success(out)
 
@@ -259,7 +174,7 @@ static func of(director: Object) -> GSNpcAiHeatmap:
 func describe() -> Dictionary:
 	var out := {"cell": cell_size, "half_life": half_life}
 
-	for channel in _channels.keys():
-		out[String(channel)] = (_channels[channel] as Dictionary).size()
+	for channel: StringName in ([] if _heat == null else _heat.channel_names()):
+		out[String(channel)] = _heat.cell_count(channel)
 
 	return out
