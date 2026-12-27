@@ -139,11 +139,8 @@ addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::_unpack::hot_gdscript	5
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::after::hot_gdscript	3
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::make::hot_gdscript	4
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::next_state::hot_gdscript	9
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_fold_native_stats::hot_gdscript	6
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_physics_process::hot_gdscript	2
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_release_all::hot_gdscript	9
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_remove_at::hot_gdscript	13
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_steer_rvo::hot_gdscript	11
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::advance::hot_gdscript	35
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::agent_count::hot_gdscript	1
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::apply_config::hot_gdscript	3

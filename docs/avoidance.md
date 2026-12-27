@@ -15,7 +15,7 @@ The host adds one `GSNpcAiAvoidance` node, gives it a config (`apply_config`) an
 
 ### Native separation pass
 
-When gs-sim is loaded, the `separation` backend runs in Rust (`GSSimNpcAiAvoid`, crate `gs-sim-npcai`, module `avoid`): `advance()` hands the packed arrays to it once a tick, and every `steer()` that recomputes asks it for the answer. It is the same pass in the same order with the same numeric types (positions and velocities f32, the rest f64), so it gives bit-identical velocities and counters; the suite's native parity section checks that exactly over five seeded crowds with late joiners and forgotten agents. The switch is `native_enabled` on the node (on by default), under the process-wide static `GSNpcAiAvoidance.native_avoid` (API 6), which gs-game binds as the cvar `npc_native_avoid`. With it off, with no gs-sim library, or in a web build without it, the script pass runs, unchanged. `describe()` reports `native`, and the first `describe_lines()` line says `native` or `script`.
+The agent table and both backends are in gs-sim (`GSSimNpcAiAvoid`): `advance()` gathers each source's `position()` and hands the batch over once a tick, and every `steer()` is answered there, including the calm-tier skip and reuse and the RVO agents. There is no script pass: without the library `steer()` returns what was asked for and the node logs a warning.
 
 `rvo_supported()` asks the navigation server for a map and an agent and checks both RIDs are valid (a build without the navigation module, or the dummy server, returns invalid ones). It never looks at a platform name. `backend()` reports what is in use; `rvo_probe` replaces the probe in tests.
 
@@ -42,7 +42,7 @@ Measured by the suite's cost section, own pass, 250 agents packed 1.6 m apart (a
 
 ## Tunables
 
-All in `GSNpcAiAvoidanceConfig` (defaults, JSON, environment, command line; `native_enabled` is on the node): `enabled`, `backend`, `radius`, `horizon`, `max_neighbours`, `neighbour_range`, `max_scan`, `min_forward`, `max_tier`, `calm_interval`, `forget_ticks`, `cell_size`. `describe()` and `describe_lines()` give the backend, agent count, frame cost and the steered, reused, skipped, avoided and pushed counters; the GSLog channel is `npc.ai.avoid`.
+All in `GSNpcAiAvoidanceConfig` (defaults, JSON, environment, command line): `enabled`, `backend`, `radius`, `horizon`, `max_neighbours`, `neighbour_range`, `max_scan`, `min_forward`, `max_tier`, `calm_interval`, `forget_ticks`, `cell_size`. `describe()` and `describe_lines()` give the backend, agent count, frame cost and the steered, reused, skipped, avoided and pushed counters; the GSLog channel is `npc.ai.avoid`.
 
 ## Not done
 
