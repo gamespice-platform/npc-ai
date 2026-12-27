@@ -68,7 +68,6 @@ addons/gs_npc_ai/core/gs_npc_ai_heatmap.gd::flow_at::hot_gdscript	11
 addons/gs_npc_ai/core/gs_npc_ai_heatmap.gd::of::hot_gdscript	3
 addons/gs_npc_ai/core/gs_npc_ai_heatmap.gd::value_at::hot_gdscript	5
 addons/gs_npc_ai/core/gs_npc_ai_memory.gd::_expired::hot_gdscript	1
-addons/gs_npc_ai/core/gs_npc_ai_memory.gd::_touch::hot_gdscript	8
 addons/gs_npc_ai/core/gs_npc_ai_memory.gd::_tune::hot_gdscript	2
 addons/gs_npc_ai/core/gs_npc_ai_memory.gd::forget::hot_gdscript	3
 addons/gs_npc_ai/core/gs_npc_ai_memory.gd::freshest::hot_gdscript	6
@@ -199,7 +198,6 @@ addons/gs_npc_ai/runtime/gs_npc_ai_brain_motion.gd::strafe_period::hot_gdscript	
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd::_is_enemy::hot_gdscript	4
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd::_listen::hot_gdscript	34
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd::_sense::hot_gdscript	48
-addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd::_sense_damage::hot_gdscript	4
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd::_sense_native::hot_gdscript	10
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_tactics.gd::_attack_slot::hot_gdscript	1
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_tactics.gd::_end_search::hot_gdscript	5
@@ -264,15 +262,6 @@ addons/gs_npc_ai/runtime/gs_npc_ai_tree_walker.gd::is_native::hot_gdscript	1
 addons/gs_npc_ai/runtime/gs_npc_ai_tree_walker.gd::release::hot_gdscript	3
 addons/gs_npc_ai/runtime/gs_npc_ai_tree_walker.gd::take_stats::hot_gdscript	1
 addons/gs_npc_ai/runtime/gs_npc_ai_tree_walker.gd::tick::hot_gdscript	14
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::_key::hot_gdscript	1
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::forget::hot_gdscript	2
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::has::hot_gdscript	1
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::id_of::hot_gdscript	1
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::index_of::hot_gdscript	1
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::near::hot_gdscript	19
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::position_of::hot_gdscript	1
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::separation::hot_gdscript	27
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::size::hot_gdscript	1
 addons/gs_npc_ai/steer/gs_npc_ai_steering.gd::align::hot_gdscript	11
 addons/gs_npc_ai/steer/gs_npc_ai_steering.gd::angle_to_direction::hot_gdscript	1
 addons/gs_npc_ai/steer/gs_npc_ai_steering.gd::arrive::hot_gdscript	7

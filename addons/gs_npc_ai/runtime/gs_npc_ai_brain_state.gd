@@ -153,7 +153,6 @@ var _cruise_dest: Vector3 = Vector3.INF
 var _had_target: bool = false
 var _last_target: StringName = &""
 var _pending_damage: float = 0.0
-var _damage_log: Array = []
 var _last_heard_id: int = 0
 var _last_report: float = -INF
 var _informed_pending: bool = false

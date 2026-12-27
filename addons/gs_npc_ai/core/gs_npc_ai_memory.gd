@@ -69,59 +69,34 @@ var velocity_window: float = 0.6:
 			velocity_window = value
 			_tune()
 
-## GameSpice Sim's [code]GSSimNpcAiSenses[/code] when installed and asked for: it then does every write, and
-## [member _entries] mirrors what it answers so reads stay in script. Null is the script path.
+## GameSpice Sim's [code]GSSimNpcAiSenses[/code]: it does every write, and [member _entries] mirrors what it
+## answers so reads stay in script. Null without GameSpice Sim, where nothing is learned.
 var native: Object = null
 
 var _entries: Dictionary = {}
 
 
-## [param use_native]: hold the state in GameSpice Sim when it is installed.
-func _init(use_native: bool = true) -> void:
-	if use_native and ClassDB.class_exists(&"GSSimNpcAiSenses"):
+func _init() -> void:
+	if ClassDB.class_exists(&"GSSimNpcAiSenses"):
 		native = ClassDB.instantiate(&"GSSimNpcAiSenses")
 
 
 ## What this NPC's own eyes saw: [param id] at [param position].
 func sighted(id: StringName, position: Vector3, now: float) -> Entry:
-	if native != null:
-		return mirror(id, native.sighted(id, position, now), now)
+	if native == null:
+		return null
 
-	var entry := _touch(id, now)
-
-	if entry.last_sighted > -INF:
-		var dt := now - entry.last_sighted
-
-		if dt > 0.0001 and dt <= velocity_window:
-			var measured := (position - entry.position) / dt
-			# Half old, half new: a single jittery sighting cannot fling the prediction,
-			# and a target that turns is followed within a few ticks.
-			entry.velocity = entry.velocity.lerp(measured, 0.5)
-		elif dt > velocity_window:
-			entry.velocity = Vector3.ZERO
-
-	entry.position = position
-	entry.last_sighted = now
-	entry.source = Source.SIGHT
-	return entry
+	return mirror(id, native.sighted(id, position, now), now)
 
 
 ## Something heard at [param position], attributed to [param id].
 ## Never overrides a sighting from the same tick, and never touches velocity: a sound says where something was, not where it was going.
 func heard(id: StringName, position: Vector3, now: float) -> Entry:
-	if native != null:
-		get_entry(id, now) # Drops an expired entry here too, so a relearned one is last in order.
-		return mirror(id, native.heard(id, position, now), now)
+	if native == null:
+		return null
 
-	var existing := get_entry(id, now)
-
-	if existing != null and existing.last_sighted >= now:
-		return existing
-
-	var entry := _touch(id, now)
-	entry.position = position
-	entry.source = Source.SOUND
-	return entry
+	get_entry(id, now) # Drops an expired entry here too, so a relearned one is last in order.
+	return mirror(id, native.heard(id, position, now), now)
 
 
 ## A squadmate's report. Taken only when newer than what this NPC knows.
@@ -129,58 +104,29 @@ func heard(id: StringName, position: Vector3, now: float) -> Entry:
 func informed(
 	id: StringName, position: Vector3, velocity: Vector3, seen_at: float, now: float
 ) -> bool:
-	if native != null:
-		get_entry(id, now) # As in heard.
-		var after: PackedFloat64Array = native.informed(id, position, velocity, seen_at, now)
-
-		if after.is_empty():
-			return false
-
-		mirror(id, after, seen_at)
-		return true
-
-	var existing := get_entry(id, now)
-
-	if existing != null and existing.last_known >= seen_at:
+	if native == null:
 		return false
 
-	var entry := _touch(id, seen_at)
-	entry.position = position
-	entry.velocity = velocity
-	entry.source = Source.SQUAD
+	get_entry(id, now) # As in heard.
+	var after: PackedFloat64Array = native.informed(id, position, velocity, seen_at, now)
+
+	if after.is_empty():
+		return false
+
+	mirror(id, after, seen_at)
 	return true
 
 
 ## [param id] hurt this NPC from [param position].
 func hurt_by(id: StringName, position: Vector3, amount: float, now: float) -> Entry:
-	if native != null:
-		return mirror(id, native.hurt_by(id, position, amount, now), now)
+	if native == null:
+		return null
 
-	var entry := _touch(id, now)
-	entry.hurt_me += maxf(amount, 0.0)
-
-	if entry.last_sighted < now:
-		entry.position = position
-		entry.source = Source.DAMAGE
-
-	return entry
-
-
-func _touch(id: StringName, now: float) -> Entry:
-	var entry: Entry = _entries.get(id)
-
-	if entry == null or _expired(entry, now):
-		entry = Entry.new()
-		entry.id = id
-		entry.first_seen = now
-		_entries[id] = entry
-
-	entry.last_known = maxf(entry.last_known, now)
-	return entry
+	return mirror(id, native.hurt_by(id, position, amount, now), now)
 
 
 ## Copies GameSpice Sim's answer for [param id] (see [member native]), from index [param at], into the mirror:
-## a new [Entry] where the script would have made one ([method _touch] at [param now]), so a caller holding the old one keeps it.
+## a new [Entry] when it is unknown or expired at [param now], so a caller holding the old one keeps it.
 func mirror(id: StringName, after: PackedFloat64Array, now: float, at: int = 0) -> Entry:
 	var entry: Entry = _entries.get(id)
 

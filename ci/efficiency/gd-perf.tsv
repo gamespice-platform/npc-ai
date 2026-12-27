@@ -64,7 +64,6 @@ addons/gs_npc_ai/runtime/gs_npc_ai_brain_motion.gd::neighbours::dynamic_call	2
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_motion.gd::neighbours::untyped_array	2
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd::<members>::untyped_array	1
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd::_is_enemy::dynamic_call	2
-addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd::damage_window::untyped_array	1
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_state.gd::<members>::untyped_array	1
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_tactics.gd::_nav_data::dynamic_call	1
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_tactics.gd::_role_slot::alloc	2
@@ -90,8 +89,6 @@ addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::cached_path::untyped_array	1
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::describe::untyped_array	1
 addons/gs_npc_ai/runtime/gs_npc_ai_steer_brain.gd::_npc_decide::alloc	1
 addons/gs_npc_ai/runtime/gs_npc_ai_steer_brain.gd::_npc_gather::alloc	2
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::<members>::untyped_array	3
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd::describe::untyped_array	1
 addons/gs_npc_ai/steer/gs_npc_ai_steering.gd::<members>::untyped_array	2
 addons/gs_npc_ai/steer/gs_npc_ai_steering.gd::align::untyped_array	1
 addons/gs_npc_ai/steer/gs_npc_ai_steering.gd::avoid::untyped_array	1

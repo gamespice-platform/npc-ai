@@ -23,7 +23,7 @@ cp -r npc-ai/addons/gs_npc_ai your-project/addons/   # then enable the plugin; c
 | Utility scoring (`GSNpcAiUtility`, `GSNpcAiCurve`, `GSNpcAiPersonality`) | Scores actions with response curves and picks one without flip-flopping. | [docs/utility.md](docs/utility.md) | Works |
 | Character and skill (`GSNpcAiCharacter`, `GSNpcAiSkill`) | Per-NPC reaction time, aim, memory, aggression. Server-wide difficulty. | [docs/character.md](docs/character.md) | Works |
 | Tactics (`GSNpcAiSquads`, `GSNpcAiSounds`, `GSNpcAiMemory`, `GSNpcAiHeatmap`) | Squads, hearing, cover, shooting, learned player routes. | [docs/tactics.md](docs/tactics.md) | Works |
-| Steering and avoidance (`GSNpcAiSteering`, `GSNpcAiAvoidance`, `GSNpcAiCrowdGrid`) | Spacing and local avoidance for crowds. Opt in. | [docs/avoidance.md](docs/avoidance.md) | Works |
+| Steering and avoidance (`GSNpcAiSteering`, `GSNpcAiAvoidance`, `GSNpcAiCrowd`) | Spacing and local avoidance for crowds. Opt in. | [docs/avoidance.md](docs/avoidance.md) | Works |
 | Scheduler (`GSNpcAiScheduler`) | Thinks less often for NPCs far from players. Opt in. | [docs/scheduler.md](docs/scheduler.md) | Works |
 | Map annotation (`GSNpcAiNavAnnotator`) | Finds jump and drop links, cover, hiding spots and chokepoints from a baked navigation mesh. | [docs/navigation-annotations.md](docs/navigation-annotations.md) | Works |
 

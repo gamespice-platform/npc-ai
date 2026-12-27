@@ -252,7 +252,7 @@ func neighbours(radius: float) -> Array:
 
 ## The push away from the neighbours within [param spacing] of [param here], blended in by [method steer_with_spacing] and [method surround].
 ## Asks the director's [GSNpcAiCrowd] (one hash a tick, native with gs-sim) when it lists its NPCs, else [method neighbours].
-## A host with its own crowd index overrides it (see [GSNpcAiCrowdGrid]).
+## A host with its own crowd index overrides it (see [GSNpcAiCrowd]).
 func separation(here: Vector3, spacing: float, right: Vector3) -> Vector3:
 	var crowd := _live_crowd()
 	if crowd != null:

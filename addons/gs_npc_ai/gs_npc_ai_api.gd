@@ -8,7 +8,7 @@ extends RefCounted
 # 5: GSNpcAiCrowdGrid (per-tick spatial hash), GSNpcAiBrain.separation to override.
 
 # 6: GSNpcAiAvoidance native separation pass (gs-sim GSSimNpcAiAvoid): native_enabled, is_native, static native_avoid.
-# 7: GSNpcAiCrowd (per-director tick crowd, native GSSimCrowdGrid; static native), used by GSNpcAiBrain.separation.
+# 7: GSNpcAiCrowd (per-director tick crowd, GSSimCrowdGrid), used by GSNpcAiBrain.separation.
 # 8: GSNpcAiCrowd.spaced_direction (one native call for GSNpcAiBrain._spaced_direction), GSNpcAiBrain.strafe_period.
 
 # 9: GSNpcAiTreeWalker (GSNpcAiBrain.tree walked by gs-sim GSSimNpcAiTree; static native).

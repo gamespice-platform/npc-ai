@@ -25,7 +25,6 @@ addons/gs_npc_ai/runtime/gs_npc_ai_brain_tactics.gd
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd
 addons/gs_npc_ai/runtime/gs_npc_ai_steer_brain.gd
 addons/gs_npc_ai/runtime/gs_npc_ai_tree_walker.gd
-addons/gs_npc_ai/steer/gs_npc_ai_crowd_grid.gd
 addons/gs_npc_ai/steer/gs_npc_ai_steering.gd
 addons/gs_npc_ai/steer/gs_npc_ai_tactics.gd
 addons/gs_npc_ai/tree/gs_npc_ai_composite.gd

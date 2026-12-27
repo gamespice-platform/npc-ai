@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Every live NPC of one director this tick in one spatial hash, so [method GSNpcAiBrain.separation] reads a few cells, not all N per NPC.
 ## Filled at the first ask after the director's [code]now()[/code] moves, from [code]all_npcs()[/code]; on the director as metadata like [GSNpcAiSounds].
-## gs-sim's [code]GSSimCrowdGrid[/code] when loaded and [member native], else [GSNpcAiCrowdGrid]; both answer bit for bit alike.
+## The grid is gs-sim's [code]GSSimCrowdGrid[/code]; without GameSpice Sim nobody pushes anybody.
 
 const META := &"gs_npc_ai_crowd"
 const NATIVE_CLASS := &"GSSimCrowdGrid"
@@ -11,14 +11,10 @@ const NATIVE_CLASS := &"GSSimCrowdGrid"
 ## Cell size, metres. Two spacings of the widest crowd that asks, so a query reads at most nine cells.
 const CELL := 4.0
 
-## The process-wide switch: false keeps every crowd on the script grid. Read at each fill.
-static var native: bool = true
-
-## The grid of this tick: a [GSNpcAiCrowdGrid] or a [code]GSSimCrowdGrid[/code].
+## The [code]GSSimCrowdGrid[/code] of this tick; null without GameSpice Sim.
 var grid: Variant = null
 
 var _director: Node = null
-var _is_native: bool = false
 var _stamp: float = NAN
 var _frame: int = -1
 var _timed: bool = false
@@ -41,30 +37,24 @@ static func of(director: Node) -> GSNpcAiCrowd:
 	return crowd
 
 
-## Whether the grid is gs-sim's.
-func is_native() -> bool:
-	return _is_native
-
-
 ## The push away from the others within [param spacing] of [param here] for the NPC [param id],
 ## as [method GSNpcAiSteering.separate] over everybody within two spacings. Refills first when the
 ## director has ticked since.
 func separation(id: int, here: Vector3, spacing: float, right: Vector3) -> Vector3:
 	_refresh()
-	if _is_native:
-		return grid.separation_of(id, here, spacing, spacing * 2.0, right)
-	var script_grid := grid as GSNpcAiCrowdGrid
-	return script_grid.separation(script_grid.index_of(id), here, spacing, spacing * 2.0, right)
+	if grid == null:
+		return Vector3.ZERO
+	return grid.separation_of(id, here, spacing, spacing * 2.0, right)
 
 
 ## [method GSNpcAiBrain._spaced_direction] in one native call: seek from [param here] to [param goal] plus
-## 0.6 of [method separation], flat and unit. [constant Vector3.INF] on the script grid or when [param id]
-## is not in this tick's crowd, so the caller blends it in script and the script grid stays the fallback.
+## 0.6 of [method separation], flat and unit. [constant Vector3.INF] without a grid or when [param id]
+## is not in this tick's crowd, so the caller blends it itself.
 func spaced_direction(id: int, here: Vector3, goal: Vector3, spacing: float, forward: Vector3) -> Vector3:
 	_refresh()
-	if _is_native:
-		return grid.spaced_direction(id, here, goal, spacing, forward)
-	return Vector3.INF
+	if grid == null:
+		return Vector3.INF
+	return grid.spaced_direction(id, here, goal, spacing, forward)
 
 
 func _refresh() -> void:
@@ -79,14 +69,11 @@ func _refresh() -> void:
 			return
 		_frame = frame
 
-	var want := native and ClassDB.class_exists(NATIVE_CLASS)
-	if grid == null or want != _is_native:
-		_is_native = want
-		if want:
-			grid = ClassDB.instantiate(NATIVE_CLASS)
-			grid.setup(CELL)
-		else:
-			grid = GSNpcAiCrowdGrid.new(CELL)
+	if grid == null:
+		if not ClassDB.class_exists(NATIVE_CLASS):
+			return
+		grid = ClassDB.instantiate(NATIVE_CLASS)
+		grid.setup(CELL)
 
 	_ids.clear()
 	_at.clear()
@@ -98,9 +85,4 @@ func _refresh() -> void:
 			var _p := _at.append(npc.position())
 
 	grid.clear()
-	if _is_native:
-		grid.fill(_ids, _at)
-		return
-	var script_grid := grid as GSNpcAiCrowdGrid
-	for i in _ids.size():
-		var _i := script_grid.add(_ids[i], _at[i])
+	grid.fill(_ids, _at)
