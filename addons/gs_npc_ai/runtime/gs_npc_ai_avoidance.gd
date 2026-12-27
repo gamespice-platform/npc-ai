@@ -16,9 +16,6 @@ const NATIVE_CLASS := &"GSSimNpcAiAvoid"
 ## Drive [method advance] from this node's physics frame. Turn off to call it yourself.
 @export var auto_advance: bool = true
 
-## Read by nothing here; gs-game's [code]npc_native_avoid[/code] cvar row still binds it, drop both together.
-static var native_avoid: bool = true
-
 ## Every number, from [GSNpcAiAvoidanceConfig].
 var config: GSNpcAiAvoidanceConfig = GSNpcAiAvoidanceConfig.new()
 
