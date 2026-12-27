@@ -140,15 +140,10 @@ addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::_unpack::hot_gdscript	5
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::after::hot_gdscript	3
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::make::hot_gdscript	4
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::next_state::hot_gdscript	9
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_cell::hot_gdscript	1
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_collect::hot_gdscript	24
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_fold_native_stats::hot_gdscript	6
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_insert::hot_gdscript	13
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_physics_process::hot_gdscript	2
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_rebuild_grid::hot_gdscript	6
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_release_all::hot_gdscript	9
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_remove_at::hot_gdscript	13
-addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_steer_own::hot_gdscript	74
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::_steer_rvo::hot_gdscript	11
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::advance::hot_gdscript	35
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd::agent_count::hot_gdscript	1
@@ -230,7 +225,6 @@ addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_allowance::hot_gdscript	1
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_defer::hot_gdscript	4
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_edge::hot_gdscript	4
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_mark::hot_gdscript	2
-addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_native_walk::hot_gdscript	8
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_nearest::hot_gdscript	6
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_now_us::hot_gdscript	3
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_physics_process::hot_gdscript	2
@@ -240,7 +234,6 @@ addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_read_players::hot_gdscript	3
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_refresh_players::hot_gdscript	5
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_retier::hot_gdscript	16
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_retier_now::hot_gdscript	3
-addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_sweep::hot_gdscript	14
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_thinks::hot_gdscript	5
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::_tier_for::hot_gdscript	10
 addons/gs_npc_ai/runtime/gs_npc_ai_scheduler.gd::admit::hot_gdscript	17

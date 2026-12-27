@@ -3,14 +3,12 @@ extends Node
 
 ## Opt-in local avoidance for NPC crowds, via [method steer]: the navigation server's RVO where [method rvo_supported], else an own pass
 ## (walls are physics' job). Register with [method register_service]; NPCs in a calm scheduler tier skip it.
-## The own pass runs in gs-sim's [code]GSSimNpcAiAvoid[/code] where loaded ([member native_enabled]), same answers as script.
+## The own pass is gs-sim's [code]GSSimNpcAiAvoid[/code]; without the library [method steer] returns what was asked for.
 
 const CHANNEL := "npc.ai.avoid"
 
 ## The name the node registers under, and brains look up.
 const SERVICE := &"npc_ai_avoidance"
-
-const _TABLE := 4096
 
 ## gs-sim's class for the own pass.
 const NATIVE_CLASS := &"GSSimNpcAiAvoid"
@@ -18,11 +16,7 @@ const NATIVE_CLASS := &"GSSimNpcAiAvoid"
 ## Drive [method advance] from this node's physics frame. Turn off to call it yourself.
 @export var auto_advance: bool = true
 
-## Run the own pass in gs-sim when its library is loaded; off keeps the script pass (the fallback).
-@export var native_enabled: bool = true
-
-## The process-wide switch over every avoidance node's [member native_enabled]: false keeps every node on the script pass.
-## gs-game's [code]GSGameNativeCvars[/code] binds it as the cvar [code]npc_native_avoid[/code] (API 6).
+## Read by nothing here; gs-game's [code]npc_native_avoid[/code] cvar row still binds it, drop both together.
 static var native_avoid: bool = true
 
 ## Every number, from [GSNpcAiAvoidanceConfig].
@@ -49,16 +43,11 @@ var peak_us: int = 0
 var _backend: StringName = &""
 var _agents: Array[Agent] = []
 var _by_key: Dictionary[Variant, Agent] = {}
-var _heads := PackedInt32Array()
-var _next := PackedInt32Array()
 var _px := PackedFloat32Array()
 var _pz := PackedFloat32Array()
 var _vx := PackedFloat32Array()
 var _vz := PackedFloat32Array()
 var _rr := PackedFloat32Array()
-var _kd := PackedFloat32Array()
-var _ki := PackedInt32Array()
-var _kn: int = 0
 var _native: Object = null
 var _native_tried: bool = false
 var _native_on: bool = false
@@ -90,10 +79,6 @@ class Agent extends RefCounted:
 
 func _init() -> void:
 	process_physics_priority = -90
-	_heads.resize(_TABLE)
-	_heads.fill(-1)
-	_kd.resize(32)
-	_ki.resize(32)
 
 
 func _ready() -> void:
@@ -149,9 +134,9 @@ func backend() -> StringName:
 	return _backend
 
 
-## Whether the own pass runs natively: the separation backend, [member native_enabled], [member native_avoid] and gs-sim loaded.
+## Whether the own pass can run: the separation backend and gs-sim loaded.
 func is_native() -> bool:
-	return native_enabled and native_avoid and backend() == &"separation" and ClassDB.class_exists(NATIVE_CLASS)
+	return backend() == &"separation" and ClassDB.class_exists(NATIVE_CLASS)
 
 
 ## How many agents are known.
@@ -159,7 +144,7 @@ func agent_count() -> int:
 	return _agents.size()
 
 
-## Per-tick upkeep: refreshes positions and velocities, forgets agents not steered lately, rebuilds the grid.
+## Per-tick upkeep: refreshes positions and velocities, forgets agents not steered lately, loads the grid.
 func advance(delta: float) -> void:
 	if not config.enabled:
 		return
@@ -187,14 +172,12 @@ func advance(delta: float) -> void:
 			NavigationServer3D.agent_set_position(a.rid, p)
 		i += 1
 	if not rvo:
-		_native_on = native_enabled and native_avoid and _setup_native()
+		_native_on = _setup_native()
 		if _native_on:
 			_fold_native_stats()
 			_native.settings(config.horizon, config.max_neighbours, config.neighbour_range, config.max_scan,
 					config.min_forward, config.cell_size)
 			_native.load(_px, _pz, _vx, _vz, _rr, _agents.size())
-		else:
-			_rebuild_grid()
 	used_us = Time.get_ticks_usec() - t0
 
 
@@ -219,8 +202,6 @@ func steer(key: Variant, source: Object, want: Vector3, tier: int = 0, radius: f
 			result = _steer_rvo(a, want)
 		elif _native_on:
 			result = _native.steer(a.index, a.pos, a.radius, want)
-		else:
-			result = _steer_own(a, want)
 		a.out = result
 		a.out_tick = tick
 	used_us += Time.get_ticks_usec() - t0
@@ -246,7 +227,7 @@ func describe_lines() -> PackedStringArray:
 	_fold_native_stats()
 	return PackedStringArray([
 		"npc ai avoidance: %s, backend %s (%s), %d agents, tick %d" % [
-			"on" if config.enabled else "off", backend(), "native" if is_native() else "script", _agents.size(), tick],
+			"on" if config.enabled else "off", backend(), "native" if is_native() else "no gs-sim", _agents.size(), tick],
 		"frame %d us, peak %d" % [used_us, peak_us],
 		"steered %d, reused %d, skipped %d (calm tier), avoided %d, pushed apart %d, scanned %d" % [
 			n_steered, n_reused, n_skipped, n_avoided, n_pushed, n_scanned],
@@ -266,6 +247,8 @@ func _setup_native() -> bool:
 		_native_tried = true
 		if ClassDB.class_exists(NATIVE_CLASS):
 			_native = ClassDB.instantiate(NATIVE_CLASS)
+		else:
+			GSLog.warn(CHANNEL, "gs-sim not loaded: npcs are not steered apart", {})
 	return _native != null
 
 
@@ -290,9 +273,8 @@ func _register_agent(key: Variant, source: Object, radius: float) -> Agent:
 	a.index = _agents.size()
 	_agents.append(a)
 	_by_key[key] = a
-	if _next.size() < _agents.size():
+	if _px.size() < _agents.size():
 		var cap := _agents.size() * 2
-		_next.resize(cap)
 		_px.resize(cap)
 		_pz.resize(cap)
 		_vx.resize(cap)
@@ -372,137 +354,3 @@ func _steer_rvo(a: Agent, want: Vector3) -> Vector3:
 		return want
 	n_avoided += 1
 	return Vector3(a.safe.x, want.y, a.safe.z)
-
-
-func _cell(cx: int, cz: int) -> int:
-	return ((cx * 73856093) ^ (cz * 19349663)) & (_TABLE - 1)
-
-
-func _rebuild_grid() -> void:
-	_heads.fill(-1)
-	var inv := 1.0 / config.cell_size
-	for i in _agents.size():
-		var c := _cell(floori(_px[i] * inv), floori(_pz[i] * inv))
-		_next[i] = _heads[c]
-		_heads[c] = i
-
-
-func _steer_own(a: Agent, want: Vector3) -> Vector3:
-	var s := sqrt(want.x * want.x + want.z * want.z)
-	if s < 0.01:
-		return want
-	var dx := want.x / s
-	var dz := want.z / s
-	_collect(a)
-	var px := 0.0
-	var pz := 0.0
-	var cap := config.horizon
-	var touching := false
-	for n in _kn:
-		var j := _ki[n]
-		var rx := _px[j] - a.pos.x
-		var rz := _pz[j] - a.pos.z
-		var big_r := a.radius + _rr[j]
-		var d2 := rx * rx + rz * rz
-		if d2 < big_r * big_r:
-			var d := sqrt(d2)
-			var nx := -rx / d if d > 0.01 else dz
-			var nz := -rz / d if d > 0.01 else -dx
-			var k := (big_r - d) / big_r * 3.0
-			px += nx * k
-			pz += nz * k
-			n_pushed += 1
-			touching = true
-			continue
-		var ux := want.x - _vx[j]
-		var uz := want.z - _vz[j]
-		var uu := ux * ux + uz * uz
-		if uu < 0.000001:
-			continue
-		var b := rx * ux + rz * uz
-		if b <= 0.0:
-			continue
-		var disc := b * b - uu * (d2 - big_r * big_r)
-		if disc < 0.0:
-			continue
-		var t := (b - sqrt(disc)) / uu
-		if t > cap:
-			continue
-		var urgency := 1.0 - t / cap
-		var d_len := sqrt(d2)
-		var cross := rx * uz - rz * ux
-		var lx := 0.0
-		var lz := 0.0
-		if absf(cross) > 0.05 * d_len * sqrt(uu):
-			var sign_ := 1.0 if cross > 0.0 else -1.0
-			lx = -rz / d_len * sign_
-			lz = rx / d_len * sign_
-		else:
-			lx = dz
-			lz = -dx
-		px += lx * urgency
-		pz += lz * urgency
-		n_avoided += 1
-	var plen := sqrt(px * px + pz * pz)
-	if plen < 0.0001:
-		return want
-	if plen > 2.0:
-		px *= 2.0 / plen
-		pz *= 2.0 / plen
-	var vx := want.x + px * s
-	var vz := want.z + pz * s
-	var lat_x := vx - (vx * dx + vz * dz) * dx
-	var lat_z := vz - (vx * dx + vz * dz) * dz
-	var lat := sqrt(lat_x * lat_x + lat_z * lat_z)
-	var mf := 0.0 if touching else config.min_forward
-	var lat_max := s * sqrt(1.0 - mf * mf)
-	if lat > lat_max:
-		lat_x *= lat_max / lat
-		lat_z *= lat_max / lat
-		lat = lat_max
-	var fwd := sqrt(maxf(s * s - lat * lat, 0.0))
-	return Vector3(fwd * dx + lat_x, want.y, fwd * dz + lat_z)
-
-
-## Fills the nearest-first neighbour list of [param a] from the grid, scanning at most max_scan candidates.
-func _collect(a: Agent) -> void:
-	_kn = 0
-	var k := mini(config.max_neighbours, 32)
-	var inv := 1.0 / config.cell_size
-	var cx := floori(a.pos.x * inv)
-	var cz := floori(a.pos.z * inv)
-	var span := ceili(config.neighbour_range * inv)
-	var range2 := config.neighbour_range * config.neighbour_range
-	var scanned := 0
-	for gx in range(cx - span, cx + span + 1):
-		for gz in range(cz - span, cz + span + 1):
-			var j := _heads[_cell(gx, gz)]
-			while j >= 0:
-				if j != a.index:
-					scanned += 1
-					var ex := _px[j] - a.pos.x
-					var ez := _pz[j] - a.pos.z
-					var d2 := ex * ex + ez * ez
-					if d2 <= range2:
-						_insert(j, d2, k)
-					if scanned >= config.max_scan:
-						n_scanned += scanned
-						return
-				j = _next[j]
-	n_scanned += scanned
-
-
-func _insert(j: int, d2: float, k: int) -> void:
-	var at := _kn
-	if _kn == k:
-		if d2 >= _kd[k - 1]:
-			return
-		at = k - 1
-	else:
-		_kn += 1
-	while at > 0 and _kd[at - 1] > d2:
-		_kd[at] = _kd[at - 1]
-		_ki[at] = _ki[at - 1]
-		at -= 1
-	_kd[at] = d2
-	_ki[at] = j

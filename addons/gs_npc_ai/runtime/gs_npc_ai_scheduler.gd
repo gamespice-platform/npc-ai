@@ -3,7 +3,7 @@ extends Node
 
 ## Opt-in level-of-detail time-slicer for NPC brains: a brain asks [method admit] before each think.
 ## Tier comes from distance to the nearest player, visibility and target; phases come from the NPC seed.
-## [method advance] must run before the brains it gates; its walk is native where gs-sim is loaded ([member native]).
+## [method advance] must run before the brains it gates; its walk is gs-sim's; without the library no brain is granted by the walk.
 
 const CHANNEL := "npc.ai.sched"
 
@@ -14,12 +14,6 @@ const SERVICE := &"npc_ai_scheduler"
 const TIERS := 4
 
 const NATIVE_CLASS := &"GSSimNpcAiSched"
-
-## A subclass overriding one of these keeps the walk in script.
-const HOOKS: PackedStringArray = ["advance", "register", "unregister", "admit", "wake", "_sweep", "_nearest"]
-
-## The process-wide switch: false walks the brains in script. Read once a tick.
-static var native: bool = true
 
 ## Drive [method advance] from this node's physics frame. Turn off to call it yourself.
 @export var auto_advance: bool = true
@@ -78,9 +72,7 @@ var _mix := PackedInt64Array()
 var _interval := PackedInt32Array()
 var _busy := PackedByteArray()
 
-var _native_tried: bool = false
-var _made: Object = null
-## What walks natively this tick, null for script; [member _points] is [member _players] packed for it.
+## gs-sim's walk, null without the library; [member _points] is [member _players] packed for it.
 var _walk: Object = null
 var _points := PackedVector3Array()
 
@@ -238,11 +230,10 @@ func advance(delta: float) -> void:
 		_owed.clear()
 		_owed_head = 0
 
-	var due: PackedInt32Array
-	if _walk != null:
-		due = _walk.sweep(_mix, _interval, _busy, tick, config.retier_interval)
-	else:
-		due = _sweep()
+	if _walk == null:
+		return
+	# First how many were skipped, then index times two, plus one when due a retier.
+	var due: PackedInt32Array = _walk.sweep(_mix, _interval, _busy, tick, config.retier_interval)
 	stats["skipped"] += due[0]
 	for k in range(1, due.size()):
 		var at := due[k] >> 1
@@ -444,24 +435,6 @@ func _allowance() -> int:
 	return maxi(1, int(config.budget_ms * 1000.0 / maxf(_est_cost_us, 1.0)))
 
 
-## The slots with work this tick: first how many were skipped, then index times two, plus one when due a retier.
-func _sweep() -> PackedInt32Array:
-	var out := PackedInt32Array([0]) # perf-lint: allow alloc one list a tick
-	var skipped := 0
-	var retier_every := config.retier_interval
-	for i in _slots.size():
-		var phase := tick + _mix[i]
-		if phase % retier_every == 0:
-			out.append(i * 2 + 1)
-		elif _busy[i] == 0:
-			if _interval[i] == 0 or phase % _interval[i] != 0:
-				skipped += 1
-			else:
-				out.append(i * 2)
-	out[0] = skipped
-	return out
-
-
 ## Writes the slot's grant into [member _busy]; call after changing [member Slot.owed] or [member Slot.go_tick].
 func _mark(slot: Slot) -> void:
 	if slot.live:
@@ -492,21 +465,10 @@ func _now_us() -> int:
 func _refresh_players() -> void:
 	_players = _read_players()
 	_players_tick = tick
-	_walk = _native_walk()
+	if _walk == null and ClassDB.class_exists(NATIVE_CLASS):
+		_walk = ClassDB.instantiate(NATIVE_CLASS)
 	if _walk != null:
 		_points = PackedVector3Array(_players)
-
-
-## gs-sim's walk, or null with [member native] off, the class missing or a hook overridden.
-func _native_walk() -> Object:
-	if not native:
-		return null
-	if not _native_tried:
-		_native_tried = true
-		if (ClassDB.class_exists(NATIVE_CLASS)
-				and not GSNativeHooks.overridden(self, GSNpcAiScheduler, HOOKS, "npc ai scheduler")):
-			_made = ClassDB.instantiate(NATIVE_CLASS)
-	return _made
 
 
 func _read_players() -> Array:
@@ -533,12 +495,7 @@ func _retier_now(slot: Slot) -> void:
 
 
 func _nearest(at: Vector3) -> float:
-	if _walk != null:
-		return _walk.nearest(_points, at)
-	var nearest := INF
-	for p: Vector3 in _players:
-		nearest = minf(nearest, at.distance_to(p))
-	return nearest
+	return _walk.nearest(_points, at) if _walk != null else INF
 
 
 func _retier(slot: Slot) -> void:
