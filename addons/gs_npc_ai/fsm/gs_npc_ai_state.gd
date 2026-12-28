@@ -27,10 +27,7 @@ var timeout: float = 0.0
 
 var timeout_to: StringName = &""
 
-## [member transitions] unpacked into typed arrays so [method next_state] does no Dictionary lookups per tick.
-## Rebuilt when the sizes differ, so code appending to [member transitions] directly still works.
-var _tests: Array[Callable] = []
-var _tos: Array[StringName] = []
+static var _runner: RefCounted = null
 
 
 static func make(p_id: StringName, p_tick: Callable = Callable()) -> GSNpcAiState:
@@ -55,29 +52,13 @@ func after(seconds: float, to: StringName) -> GSNpcAiState:
 
 
 ## Which state to go to now, or empty to stay. [param elapsed] is seconds in this state.
+## A subclass may override it; the machine asks only a class that does.
 func next_state(ctx: GSNpcAiContext, elapsed: float) -> StringName:
-	if timeout > 0.0 and elapsed >= timeout and timeout_to != &"":
-		return timeout_to
-
-	if _tests.size() != transitions.size():
-		_unpack()
-
-	for i: int in _tests.size():
-		var test: Callable = _tests[i]
-
-		if test.is_valid() and bool(test.call(ctx)):  # perf-lint: allow dynamic_call the transition test is the API
-			return _tos[i]
-
-	return &""
-
-
-func _unpack() -> void:
-	_tests.clear()
-	_tos.clear()
-
-	for entry: Dictionary in transitions:
-		_tests.append(entry["test"])
-		_tos.append(StringName(entry["to"]))  # perf-lint: allow alloc rebuilt only when transitions change
+	if _runner == null:
+		_runner = GSNativeHooks.make(&"GSSimNpcAiMachine", "no state machine runs")
+	if _runner == null:
+		return &""
+	return _runner.next_state(self, ctx, elapsed)  # perf-lint: allow dynamic_call a subclass's super; the machine does not come here
 
 
 func describe() -> Dictionary:

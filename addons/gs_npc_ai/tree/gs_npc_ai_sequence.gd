@@ -20,26 +20,7 @@ func _init(p_name: StringName = &"", p_children: Array[GSNpcAiNode] = []) -> voi
 
 
 func _tick(ctx: GSNpcAiContext) -> Status:
-	var resume := _resume_from()
-	var from := 0 if reactive else resume
-
-	for i in range(from, _children.size()):
-		var status := _children[i].tick(ctx)
-
-		if status == Status.RUNNING:
-			_running_child = i
-			return Status.RUNNING
-
-		if status == Status.FAILURE:
-						# A guard that stopped holding, with the action behind it mid-way: it has to be told or whatever it
-						# reserved is never released, and on a reactive sequence this is the ordinary path.
-			if reactive and resume >= 0 and resume != i and resume < _children.size():
-				if _children[resume].is_running:
-					_children[resume].abort(ctx)
-
-			return Status.FAILURE
-
-	return Status.SUCCESS
+	return _step(Kind.SEQUENCE, ctx)
 
 
 ## A guard-then-behaviour sequence, which is what a tree is mostly made of.

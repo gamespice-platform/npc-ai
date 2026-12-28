@@ -177,8 +177,6 @@ func _test_tree_native() -> void:
 		for i in TREE_TICKS:
 			ran = _with_stats(ran, walker)
 			_disturb(rng, a, b)
-			# The switch thrown while nodes are running, and thrown back.
-			GSNpcAiTreeWalker.native = i % 40 < 34
 			var got := walker.tick(a.root, a.ctx)
 			var want := b.root.tick(b.ctx)
 
@@ -197,7 +195,6 @@ func _test_tree_native() -> void:
 		walker.release()
 		a.drop()
 		b.drop()
-	GSNpcAiTreeWalker.native = true
 
 	var here := ClassDB.class_exists(GSNpcAiTreeWalker.NATIVE_CLASS)
 	print("RESULT tree_native %s" % JSON.stringify({

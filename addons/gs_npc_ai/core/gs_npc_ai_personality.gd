@@ -3,6 +3,8 @@ extends RefCounted
 
 ## A weight set that bends utility scoring: action multipliers, curve shifts, and a seeded per-NPC wobble.
 
+static var _scorer: RefCounted = null
+
 var id: StringName = &"neutral"
 ## Action id to multiplier on its score (missing is 1).
 var action_weights: Dictionary = {}
@@ -48,12 +50,11 @@ func shift_of(key: StringName) -> float:
 
 ## The fixed wobble multiplier for [param action] on the NPC with [param npc_seed], in 1 +/- jitter.
 func wobble(npc_seed: int, action: StringName) -> float:
-	if jitter <= 0.0:
+	if _scorer == null:
+		_scorer = GSNativeHooks.make(&"GSSimNpcAiUtility", "no personality wobbles")
+	if _scorer == null:
 		return 1.0
-	var x := ((npc_seed * 0x9E3779B1) ^ (hash(action) * 0x85EBCA6B)) & 0x7fffffff
-	x = ((x ^ (x >> 15)) * 0x2c1b3c6d) & 0x7fffffff
-	x = (x ^ (x >> 12)) & 0x7fffffff
-	return 1.0 + (float(x % 20001) / 10000.0 - 1.0) * jitter
+	return _scorer.wobble(jitter, npc_seed, action)  # perf-lint: allow dynamic_call one reading for a caller outside scoring
 
 
 func to_dictionary() -> Dictionary:

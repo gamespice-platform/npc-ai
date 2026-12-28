@@ -12,7 +12,4 @@ func _init(p_action: StringName = &"") -> void:
 
 
 func _tick(ctx: GSNpcAiContext) -> Status:
-	var brain := ctx.brain
-	if brain == null or not brain.has_method(&"utility_choose"):
-		return Status.FAILURE
-	return Status.SUCCESS if StringName(brain.call(&"utility_choose")) == action else Status.FAILURE
+	return _step(Kind.UTILITY_GATE, ctx)

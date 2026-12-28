@@ -5,6 +5,8 @@ extends RefCounted
 
 enum Kind { LINEAR, QUADRATIC, LOGISTIC, INVERSE, STEP }
 
+static var _scorer: RefCounted = null
+
 var kind: Kind = Kind.LINEAR
 ## The input range mapped to 0..1 before the curve; outside it clamps.
 var lo: float = 0.0
@@ -30,26 +32,13 @@ static func make(p_kind: Kind, p_lo: float = 0.0, p_hi: float = 1.0, p_slope: fl
 
 
 ## The score of [param x], 0..1. [param extra_shift] is a personality's nudge of the curve's position.
+## A subclass may override it; scoring asks only a class that does.
 func eval(x: float, extra_shift: float = 0.0) -> float:
-	var span := hi - lo
-	var t := 0.0 if is_zero_approx(span) else clampf((x - lo) / span, 0.0, 1.0)
-	var s := shift + extra_shift
-	match kind:
-		Kind.LINEAR:
-			return clampf(slope * (t - s), 0.0, 1.0)
-		Kind.QUADRATIC:
-			return pow(clampf(slope * (t - s), 0.0, 1.0), exponent)
-		Kind.INVERSE:
-			return 1.0 - clampf(slope * (t - s), 0.0, 1.0)
-		Kind.STEP:
-			return 1.0 if t >= 0.5 + s else 0.0
-		Kind.LOGISTIC:
-			var mid := 0.5 + s
-			var f0 := 1.0 / (1.0 + exp(slope * mid))
-			var f1 := 1.0 / (1.0 + exp(-slope * (1.0 - mid)))
-			var f := 1.0 / (1.0 + exp(-slope * (t - mid)))
-			return clampf((f - f0) / maxf(f1 - f0, 0.00001), 0.0, 1.0)
-	return 0.0
+	if _scorer == null:
+		_scorer = GSNativeHooks.make(&"GSSimNpcAiUtility", "every curve reads 0")
+	if _scorer == null:
+		return 0.0
+	return _scorer.eval(self, x, extra_shift)  # perf-lint: allow dynamic_call one reading for a caller outside scoring
 
 
 func to_dictionary() -> Dictionary:

@@ -4,7 +4,11 @@ extends GSNpcAiNode
 ## A node with exactly one child, which changes what that child means.
 ## The base for the small set below, each about three lines; written into a leaf instead, the same three lines make a tree unreadable.
 
-var child: GSNpcAiNode = null
+var child: GSNpcAiNode = null:
+	set(value):
+		child = value
+		if _walk_id != 0:
+			_tell_walk(&"touch")
 
 
 func _init(p_name: StringName = &"", p_child: GSNpcAiNode = null) -> void:
@@ -26,16 +30,7 @@ class Inverter:
 	extends GSNpcAiDecorator
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.FAILURE
-
-		match child.tick(ctx):
-			Status.SUCCESS:
-				return Status.FAILURE
-			Status.FAILURE:
-				return Status.SUCCESS
-			_:
-				return Status.RUNNING
+		return _step(Kind.INVERTER, ctx)
 
 
 ## Always SUCCESS once the child finishes, whatever it finished with.
@@ -44,12 +39,7 @@ class Succeeder:
 	extends GSNpcAiDecorator
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.SUCCESS
-
-		var status := child.tick(ctx)
-
-		return Status.RUNNING if status == Status.RUNNING else Status.SUCCESS
+		return _step(Kind.SUCCEEDER, ctx)
 
 
 ## Refuses to run its child again for [member cooldown] seconds after it finishes.
@@ -72,18 +62,7 @@ class Cooldown:
 		return now - _last_finished >= cooldown
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.FAILURE
-
-		if not is_running and not is_ready(ctx.now):
-			return Status.FAILURE
-
-		var status := child.tick(ctx)
-
-		if status != Status.RUNNING:
-			_last_finished = ctx.now
-
-		return status
+		return _step(Kind.COOLDOWN, ctx)
 
 
 ## Runs its child up to [member times], failing when the child fails. 0 is for ever.
@@ -101,30 +80,11 @@ class Repeat:
 		super(p_name, p_child)
 		times = p_times
 
-	func _enter(_ctx: GSNpcAiContext) -> void:
-		_done = 0
+	func _enter(ctx: GSNpcAiContext) -> void:
+		_begin(Kind.REPEAT, ctx)
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.FAILURE
-
-				# One repetition per tick, not a loop: a loop is infinite the first time the child succeeds without
-				# suspending (every condition node), hanging the server. A thing that finishes synchronously breaks
-				# a construct built for one that does not.
-		var status := child.tick(ctx)
-
-		if status == Status.RUNNING:
-			return Status.RUNNING
-
-		if status == Status.FAILURE:
-			return Status.FAILURE
-
-		_done += 1
-
-		if times > 0 and _done >= times:
-			return Status.SUCCESS
-
-		return Status.RUNNING
+		return _step(Kind.REPEAT, ctx)
 
 
 ## RUNNING until [member seconds] have passed, then SUCCESS. The delay every tree needs.
@@ -140,10 +100,10 @@ class Wait:
 		seconds = p_seconds
 
 	func _enter(ctx: GSNpcAiContext) -> void:
-		_started_at = ctx.now
+		_begin(Kind.WAIT, ctx)
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		return Status.SUCCESS if ctx.now - _started_at >= seconds else Status.RUNNING
+		return _step(Kind.WAIT, ctx)
 
 
 ## Always FAILURE once the child finishes. The mirror of [Succeeder].
@@ -152,12 +112,7 @@ class Failer:
 	extends GSNpcAiDecorator
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.FAILURE
-
-		var status := child.tick(ctx)
-
-		return Status.RUNNING if status == Status.RUNNING else Status.FAILURE
+		return _step(Kind.FAILER, ctx)
 
 
 ## Abandons a child that has been RUNNING for longer than [member seconds] (simulated).
@@ -176,22 +131,10 @@ class TimeLimit:
 		seconds = p_seconds
 
 	func _enter(ctx: GSNpcAiContext) -> void:
-		_started_at = ctx.now
+		_begin(Kind.TIME_LIMIT, ctx)
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.FAILURE
-
-		var status := child.tick(ctx)
-
-		if status != Status.RUNNING:
-			return status
-
-		if seconds > 0.0 and ctx.now - _started_at >= seconds:
-			child.abort(ctx)
-			return Status.FAILURE
-
-		return Status.RUNNING
+		return _step(Kind.TIME_LIMIT, ctx)
 
 
 ## Lets its child run at most [member times] times, ever. FAILURE afterwards.
@@ -216,21 +159,7 @@ class Limit:
 		_used = 0
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.FAILURE
-
-		# Counted when it finishes, not when it starts. Counting on entry spends the
-		# allowance on a child that was abandoned in its first tick, and "once" then
-		# means "never" for any action long enough to be interrupted.
-		if not is_running and times > 0 and _used >= times:
-			return Status.FAILURE
-
-		var status := child.tick(ctx)
-
-		if status != Status.RUNNING:
-			_used += 1
-
-		return status
+		return _step(Kind.LIMIT, ctx)
 
 
 ## Runs its child over and over until it fails, then SUCCESS. The loop a patrol is written with.
@@ -239,15 +168,7 @@ class UntilFail:
 	extends GSNpcAiDecorator
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.SUCCESS
-
-		var status := child.tick(ctx)
-
-		if status == Status.RUNNING:
-			return Status.RUNNING
-
-		return Status.SUCCESS if status == Status.FAILURE else Status.RUNNING
+		return _step(Kind.UNTIL_FAIL, ctx)
 
 
 ## Runs its child only [member chance] of the time. FAILURE the rest.
@@ -274,14 +195,10 @@ class RandomChance:
 		salt = p_salt
 
 	func _enter(ctx: GSNpcAiContext) -> void:
-		var roll := GSNpcAiNode.deterministic_unit(ctx.tick_index, salt)
-		_rolled = roll < chance
+		_begin(Kind.RANDOM_CHANCE, ctx)
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null or not _rolled:
-			return Status.FAILURE
-
-		return child.tick(ctx)
+		return _step(Kind.RANDOM_CHANCE, ctx)
 
 
 ## Runs its child until one of [member mask]'s conditions appears, then aborts it and fails: the schedule interrupt (a search ends on SEE_ENEMY, a walk to cover on HEAR_DANGER).
@@ -308,17 +225,4 @@ class Interrupt:
 		only_new = p_only_new
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if child == null:
-			return Status.FAILURE
-
-		var hit := ctx.conditions.became(mask) if only_new else ctx.conditions.has(mask)
-
-		if hit:
-			interrupt_count += 1
-
-			if child.is_running:
-				child.abort(ctx)
-
-			return Status.FAILURE
-
-		return child.tick(ctx)
+		return _step(Kind.INTERRUPT, ctx)

@@ -18,27 +18,4 @@ func _init(p_name: StringName = &"", p_children: Array[GSNpcAiNode] = []) -> voi
 
 
 func _tick(ctx: GSNpcAiContext) -> Status:
-	var resume := _resume_from()
-	var from := 0 if reactive else resume
-
-	for i in range(from, _children.size()):
-		var status := _children[i].tick(ctx)
-
-		if status == Status.RUNNING:
-						# Something above the running child took over. Tell the old one it is being abandoned, or an
-						# action holding a door, a reservation or an animation never lets go.
-			if reactive and resume >= 0 and resume != i and resume < _children.size():
-				if _children[resume].is_running:
-					_children[resume].abort(ctx)
-
-			_running_child = i
-			return Status.RUNNING
-
-		if status == Status.SUCCESS:
-			if reactive and resume != i and resume < _children.size():
-				if _children[resume].is_running:
-					_children[resume].abort(ctx)
-
-			return Status.SUCCESS
-
-	return Status.FAILURE
+	return _step(Kind.SELECTOR, ctx)

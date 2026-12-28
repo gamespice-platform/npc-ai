@@ -49,81 +49,11 @@ func chosen() -> int:
 
 
 func _enter(ctx: GSNpcAiContext) -> void:
-	_tried.clear()
-	_chosen = _roll(ctx, [])
+	_begin(Kind.RANDOM_SELECTOR, ctx)
 
 
 func _tick(ctx: GSNpcAiContext) -> Status:
-	if _children.is_empty():
-		return Status.FAILURE
-
-		# Resumed at whatever was running, not re-rolled. Reads [member _running_child] directly, not
-		# [method GSNpcAiComposite._resume_from], whose default 0 is right for a selector and wrong here:
-		# every roll would land on child zero (three hundred picks of three hundred went one way).
-	if _running_child >= 0 and _running_child < _children.size():
-		_chosen = _running_child
-
-	_running_child = -1
-
-	if _chosen < 0 or _chosen >= _children.size():
-		return Status.FAILURE
-
-	var status := _children[_chosen].tick(ctx)
-
-	if status == Status.RUNNING:
-		_running_child = _chosen
-		return Status.RUNNING
-
-	if status == Status.SUCCESS or not retry_on_failure:
-		return status
-
-	_tried.append(_chosen)
-
-	if _tried.size() >= _children.size():
-		return Status.FAILURE
-
-	# One retry per tick rather than a loop, for [Repeat]'s reason: a loop here spins
-	# for ever the first time every child fails without suspending, and that hangs the
-	# server rather than misbehaving.
-	_chosen = _roll(ctx, _tried)
-
-	return Status.RUNNING if _chosen >= 0 else Status.FAILURE
-
-
-## Picks a child by weight, skipping anything in [param exclude].
-func _roll(ctx: GSNpcAiContext, exclude: Array) -> int:
-	var total := 0.0
-
-	for i in _children.size():
-		if exclude.has(i):
-			continue
-		total += weight_of(i)
-
-	if total <= 0.0:
-		return -1
-
-	var target := GSNpcAiNode.deterministic_unit(
-		ctx.tick_index + salt, salt ^ 0x1b873593
-	) * total
-	var walked := 0.0
-
-	for i in _children.size():
-		if exclude.has(i):
-			continue
-
-		walked += weight_of(i)
-
-		if target < walked:
-			return i
-
-	# Floating-point arithmetic can leave `target` a hair above the total. Falling
-	# through to the last eligible child is right and returning -1 is not: the roll
-	# picked something, and the loop lost it to rounding.
-	for i in range(_children.size() - 1, -1, -1):
-		if not exclude.has(i) and weight_of(i) > 0.0:
-			return i
-
-	return -1
+	return _step(Kind.RANDOM_SELECTOR, ctx)
 
 
 func describe() -> Dictionary:

@@ -14,6 +14,33 @@ enum Status {
 	RUNNING,
 }
 
+## What a stock node is, in the order of gs-sim's [code]GSSimNpcAiTree[/code], which has the rule of each.
+enum Kind {
+	SELECTOR,
+	SEQUENCE,
+	CONDITION,
+	ACTION,
+	## Not stock: runs in its own script.
+	OPAQUE,
+	INVERTER,
+	SUCCEEDER,
+	FAILER,
+	UNTIL_FAIL,
+	COOLDOWN,
+	REPEAT,
+	WAIT,
+	TIME_LIMIT,
+	LIMIT,
+	RANDOM_CHANCE,
+	INTERRUPT,
+	PARALLEL,
+	RANDOM_SELECTOR,
+	UTILITY_GATE,
+}
+
+## The stock rules for a node ticked on its own: under a parent of a game's own, or by a test. Holds no state.
+static var _rules: RefCounted = null
+
 ## For a debugger, a log line and a console command. Never used for behaviour.
 var node_name: StringName = &""
 
@@ -88,7 +115,6 @@ func children() -> Array[GSNpcAiNode]:
 	return []
 
 
-
 ## Called on the tick this node starts, before [method _tick].
 func _enter(_ctx: GSNpcAiContext) -> void:
 	pass
@@ -108,6 +134,26 @@ func _exit(_ctx: GSNpcAiContext, _status: Status) -> void:
 func _abort(_ctx: GSNpcAiContext) -> void:
 	pass
 
+
+## The stock [method _tick] of [param kind], which is what a subclass calling [code]super[/code] gets.
+func _step(kind: Kind, ctx: GSNpcAiContext) -> Status:
+	var rules := _stock_rules()
+	if rules == null:
+		return Status.FAILURE
+	return rules.step(self, kind, ctx) as Status  # perf-lint: allow dynamic_call one call per node ticked outside a walk
+
+
+## The stock [method _enter] of [param kind].
+func _begin(kind: Kind, ctx: GSNpcAiContext) -> void:
+	var rules := _stock_rules()
+	if rules != null:
+		rules.enter(self, kind, ctx)  # perf-lint: allow dynamic_call one call per node entered outside a walk
+
+
+static func _stock_rules() -> RefCounted:
+	if _rules == null:
+		_rules = GSNativeHooks.make(&"GSSimNpcAiTree", "no behaviour tree runs")
+	return _rules
 
 
 ## Tells the native walk that script is about to run this node ([code]hand_over[/code]) or has changed what was planned ([code]touch[/code]).

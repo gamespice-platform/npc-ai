@@ -119,8 +119,6 @@ addons/gs_npc_ai/core/gs_npc_ai_squads.gd::names::hot_gdscript	4
 addons/gs_npc_ai/core/gs_npc_ai_squads.gd::of::hot_gdscript	3
 addons/gs_npc_ai/core/gs_npc_ai_squads.gd::prune::hot_gdscript	6
 addons/gs_npc_ai/core/gs_npc_ai_squads.gd::squad::hot_gdscript	8
-addons/gs_npc_ai/core/gs_npc_ai_utility.gd::_multiplier::hot_gdscript	3
-addons/gs_npc_ai/core/gs_npc_ai_utility.gd::_score::hot_gdscript	18
 addons/gs_npc_ai/core/gs_npc_ai_utility.gd::add_action::hot_gdscript	5
 addons/gs_npc_ai/core/gs_npc_ai_utility.gd::choose::hot_gdscript	27
 addons/gs_npc_ai/core/gs_npc_ai_utility.gd::consider::hot_gdscript	6
@@ -131,7 +129,6 @@ addons/gs_npc_ai/fsm/gs_npc_ai_machine.gd::go_to::hot_gdscript	14
 addons/gs_npc_ai/fsm/gs_npc_ai_machine.gd::has::hot_gdscript	1
 addons/gs_npc_ai/fsm/gs_npc_ai_machine.gd::state_count::hot_gdscript	1
 addons/gs_npc_ai/fsm/gs_npc_ai_machine.gd::tick::hot_gdscript	27
-addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::_unpack::hot_gdscript	5
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::after::hot_gdscript	3
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::make::hot_gdscript	4
 addons/gs_npc_ai/fsm/gs_npc_ai_state.gd::next_state::hot_gdscript	9
@@ -264,7 +261,6 @@ addons/gs_npc_ai/tree/gs_npc_ai_node.gd::tick::hot_gdscript	10
 addons/gs_npc_ai/tree/gs_npc_ai_parallel.gd::_abort::hot_gdscript	1
 addons/gs_npc_ai/tree/gs_npc_ai_parallel.gd::_abort_children::hot_gdscript	3
 addons/gs_npc_ai/tree/gs_npc_ai_parallel.gd::_tick::hot_gdscript	18
-addons/gs_npc_ai/tree/gs_npc_ai_random.gd::_roll::hot_gdscript	21
 addons/gs_npc_ai/tree/gs_npc_ai_random.gd::_tick::hot_gdscript	18
 addons/gs_npc_ai/tree/gs_npc_ai_random.gd::chosen::hot_gdscript	1
 addons/gs_npc_ai/tree/gs_npc_ai_random.gd::set_weights::hot_gdscript	4

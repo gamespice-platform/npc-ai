@@ -11,7 +11,7 @@ extends RefCounted
 # 7: GSNpcAiCrowd (per-director tick crowd, GSSimCrowdGrid), used by GSNpcAiBrain.separation.
 # 8: GSNpcAiCrowd.spaced_direction (one native call for GSNpcAiBrain._spaced_direction), GSNpcAiBrain.strafe_period.
 
-# 9: GSNpcAiTreeWalker (GSNpcAiBrain.tree walked by gs-sim GSSimNpcAiTree; static native).
+# 9: GSNpcAiTreeWalker (GSNpcAiBrain.tree walked by gs-sim GSSimNpcAiTree; no script version).
 # 10: GSNpcAiScheduler.native, its walk over the brains in gs-sim GSSimNpcAiSched.
 # 11: GSNpcAiTactics.ring_place (GSNpcAiBrain.surround's place in the ring, gs-sim GSSimNpcAiRing).
 const LEVEL := 11

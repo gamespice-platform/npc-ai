@@ -20,12 +20,7 @@ class Condition:
 		test = p_test
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if not test.is_valid():
-						# A condition with no test fails, not succeeds: a tree whose guards silently pass runs every branch
-						# at once, which is harder to trace to a missing callable than a branch that never runs.
-			return Status.FAILURE
-
-		return Status.SUCCESS if bool(test.call(ctx)) else Status.FAILURE
+		return _step(Kind.CONDITION, ctx)
 
 
 ## Runs a callable and returns whatever it returns.
@@ -52,21 +47,7 @@ class Action:
 		act = p_act
 
 	func _tick(ctx: GSNpcAiContext) -> Status:
-		if not act.is_valid():
-			return Status.FAILURE
-
-		var result: Variant = act.call(ctx)
-
-		if result is bool:
-			return Status.SUCCESS if result else Status.FAILURE
-
-		if result is int:
-			var raw := int(result)
-			return raw as Status if raw >= 0 and raw < Status.size() else Status.SUCCESS
-
-				# A callable that returned nothing did its work and is done: a null as failure would make every
-				# `func(_ctx) -> void:` action a branch that never continues, the commonest thing to write.
-		return Status.SUCCESS
+		return _step(Kind.ACTION, ctx)
 
 	func _abort(ctx: GSNpcAiContext) -> void:
 		if on_abort.is_valid():

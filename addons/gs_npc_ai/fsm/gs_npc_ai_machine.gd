@@ -6,6 +6,9 @@ extends RefCounted
 
 const CHANNEL := "npc.ai"
 
+## One for every machine: it keeps nothing.
+static var _runner: RefCounted = null
+
 ## The state changed. [param from] is empty on the first entry.
 signal changed(from: StringName, to: StringName)
 
@@ -85,46 +88,25 @@ func go_to(ctx: GSNpcAiContext, id: StringName) -> GSResult:
 ## One tick: take any transitions that apply, then run the state that is current.
 ## Transitions first: the other order runs a state one tick after its exit condition held, so "flee when hurt" walks one more tick toward the threat.
 func tick(ctx: GSNpcAiContext) -> void:
-	if _current == &"":
-		return
+	if _runner == null:
+		_runner = GSNativeHooks.make(&"GSSimNpcAiMachine", "no state machine runs")
+	if _runner != null:
+		_runner.tick(self, ctx)  # perf-lint: allow dynamic_call the whole tick in one call
 
-	var taken := 0
 
-	while taken < max_transitions_per_tick:
-		var state := current_state()
+func _warn_unknown(to: StringName) -> void:
+	GSLog.warn(CHANNEL, "a transition names a state that does not exist", {
+		"from": String(_current),
+		"to": String(to),
+	})
 
-		if state == null:
-			return
 
-		var next := state.next_state(ctx, elapsed(ctx.now))
-
-		if next == &"" or next == _current:
-			break
-
-		if not _states.has(next):
-			GSLog.warn(CHANNEL, "a transition names a state that does not exist", {
-				"from": String(_current),
-				"to": String(next),
-			})
-			break
-
-		go_to(ctx, next)
-		taken += 1
-
-	if taken >= max_transitions_per_tick:
-		# Two states sending the NPC to each other. Reported once per tick rather than
-		# swallowed, because the alternative is an NPC that vibrates between two
-		# behaviours and a server whose tick is mysteriously long.
-		thrash_count += 1
-		GSLog.warn(CHANNEL, "a state machine hit its transition cap", {
-			"state": String(_current),
-			"cap": max_transitions_per_tick,
-		})
-
-	var running := current_state()
-
-	if running != null and running.on_tick.is_valid():
-		running.on_tick.call(ctx)
+## Two states sending the NPC to each other. Reported once per tick rather than swallowed, because the alternative is an NPC that vibrates between two behaviours and a server whose tick is mysteriously long.
+func _warn_cap() -> void:
+	GSLog.warn(CHANNEL, "a state machine hit its transition cap", {
+		"state": String(_current),
+		"cap": max_transitions_per_tick,
+	})
 
 
 func describe() -> Dictionary:

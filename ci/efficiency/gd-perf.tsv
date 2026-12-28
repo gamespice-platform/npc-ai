@@ -37,7 +37,6 @@ addons/gs_npc_ai/core/gs_npc_ai_squad.gd::take_token::untyped_array	2
 addons/gs_npc_ai/core/gs_npc_ai_squad.gd::token_sight::untyped_array	1
 addons/gs_npc_ai/core/gs_npc_ai_squads.gd::<members>::untyped_array	1
 addons/gs_npc_ai/core/gs_npc_ai_utility.gd::<members>::untyped_array	2
-addons/gs_npc_ai/core/gs_npc_ai_utility.gd::_score::dynamic_call	1
 addons/gs_npc_ai/core/gs_npc_ai_utility.gd::choose::alloc	1
 addons/gs_npc_ai/core/gs_npc_ai_utility.gd::describe::untyped_array	1
 addons/gs_npc_ai/fsm/gs_npc_ai_machine.gd::<members>::untyped_array	1
@@ -88,7 +87,6 @@ addons/gs_npc_ai/steer/gs_npc_ai_tactics.gd::spread_bearings::untyped_array	1
 addons/gs_npc_ai/tree/gs_npc_ai_leaf.gd::_abort::dynamic_call	1
 addons/gs_npc_ai/tree/gs_npc_ai_leaf.gd::_tick::dynamic_call	2
 addons/gs_npc_ai/tree/gs_npc_ai_node.gd::describe::untyped_array	1
-addons/gs_npc_ai/tree/gs_npc_ai_random.gd::_roll::untyped_array	1
 addons/gs_npc_ai/tree/gs_npc_ai_random.gd::describe::untyped_array	1
 addons/gs_npc_ai/tree/gs_npc_ai_random.gd::set_weights::untyped_array	1
 addons/gs_npc_ai/tree/gs_npc_ai_utility_gate.gd::_tick::alloc	1

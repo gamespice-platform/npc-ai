@@ -17,32 +17,7 @@ func _init(p_name: StringName = &"", p_children: Array[GSNpcAiNode] = []) -> voi
 
 
 func _tick(ctx: GSNpcAiContext) -> Status:
-	var succeeded := 0
-	var failed := 0
-
-		# Every child is ticked before anything is decided: returning early on the first failure would leave the
-		# later children un-ticked, so an NPC that fails to find cover would also stop shouting.
-	for child in _children:
-		match child.tick(ctx):
-			Status.SUCCESS:
-				succeeded += 1
-			Status.FAILURE:
-				failed += 1
-			_:
-				pass
-
-	var wanted_success := success_threshold if success_threshold > 0 else _children.size()
-	var wanted_failure := failure_threshold if failure_threshold > 0 else _children.size()
-
-	if failed >= wanted_failure:
-		_abort_children(ctx)
-		return Status.FAILURE
-
-	if succeeded >= wanted_success:
-		_abort_children(ctx)
-		return Status.SUCCESS
-
-	return Status.RUNNING
+	return _step(Kind.PARALLEL, ctx)
 
 
 ## Abandons every child still running. A parallel has no single running child, so
