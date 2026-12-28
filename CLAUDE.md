@@ -98,7 +98,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | Whether it is a tree, a machine, or both | `tree` and `machine` on that brain |
 | Whether a branch interrupts a running one | `reactive` on the selector or the sequence |
 | A leaf worth naming | `GSNpcAiNode` subclass; the callable leaves are for one-liners |
-| A game leaf that runs per NPC per think | `GSNpcAiNativeLeaf` (run by gs-sim's `game_leaf.rs`; `hook_of` keeps a subclass's method) |
+| A game leaf that runs per NPC per think | `GSNpcAiNativeLeaf` (run by gs-sim's `game_leaf.rs` and `soldier_leaf.rs`; `hook_of` keeps a subclass's method) |
 | What an NPC remembers, and for how long | `GSNpcAiBlackboard.put(key, value, now, lifetime)` |
 | What a squad shares | `GSNpcAiBlackboard.parent` |
 | How a crowd spaces itself | `GSNpcAiBrain.steer_with_spacing`, and the weights in it |

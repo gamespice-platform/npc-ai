@@ -4,7 +4,7 @@ extends GSNpcAiNode
 ## A leaf of a game's own tree that gs-sim runs, with no script per think.
 ## Each [enum Op] stands for the brain method of its name, and a brain that overrides that method is still the one called. For a leaf written as a method of the brain, pass [method hook_of] as [param p_hook]: where a subclass defines it, it is called instead, with the context, and answers as a callable leaf does.
 
-## In the order of gs-sim's [code]game_leaf.rs[/code].
+## In the order of gs-sim's [code]game_leaf.rs[/code] and [code]soldier_leaf.rs[/code].
 enum Op {
 	## Has a target and has reacted to it.
 	SEES,
@@ -22,6 +22,31 @@ enum Op {
 	PATROL,
 	## A drifting walk, aiming [member radius] ahead.
 	WANDER,
+	## [code]flee_danger[/code]. From here on the armed NPC's leaves (gs-sim's [code]soldier_leaf.rs[/code]): the brain
+	## says [code]body[/code], [code]armed[/code], [code]melee[/code], [code]wants_fire[/code] and [code]aim_at[/code].
+	FLEE,
+	## The NPC has a target.
+	HAS_TARGET,
+	## A melee weapon in hand and an attack slot.
+	MELEE_SLOT,
+	## Up to [code]reach[/code] and swing.
+	CLOSE_IN,
+	## A careful NPC hit hard, for a few seconds.
+	BADLY_HURT,
+	## [code]take_cover[/code], still shooting.
+	TO_COVER,
+	## Not melee, and the squad's flank role.
+	FLANK_ROLE,
+	## Round the target's unwatched side, shooting.
+	FLANK,
+	## [code]hold_range[/code] between [code]near[/code] and [code]far[/code], shooting.
+	SUPPRESS,
+	## Keep near the owner, for an NPC whose [code]follow[/code] is set.
+	FOLLOW,
+	## Walk the waypoints of the body's [code]game[/code].
+	ROUTE,
+	## Halt.
+	HOLD,
 }
 
 var op: Op = Op.SEES:
@@ -29,7 +54,7 @@ var op: Op = Op.SEES:
 		op = value
 		_touch()
 
-## Times the brain's [code]speed[/code].
+## Times the brain's [code]_speed()[/code], else its [code]speed[/code], else the definition's [code]speed[/code].
 var speed_scale: float = 1.0:
 	set(value):
 		speed_scale = value
