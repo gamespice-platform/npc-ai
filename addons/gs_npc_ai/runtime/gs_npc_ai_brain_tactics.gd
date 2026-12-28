@@ -204,44 +204,18 @@ func find_cover(threat: Vector3, max_distance: float = 15.0) -> Vector3:
 
 	var here := npc.position()
 
-	var scorer := func(spot: Vector3, index: int) -> float:
-		if (data.cover_flags_of(index) & GSNpcNavData.Cover.IN_COVER) == 0:
-			return -INF
-
-		var away := spot.distance_to(here)
-
-		if away > max_distance:
-			return -INF
-
-		var to_threat := threat - spot
-
-		if to_threat.length_squared() <= 0.0001:
-			return -INF
-
-		var covered := data.cover_normals[index].dot(to_threat.normalized())
-
-		if covered < 0.25:
-			return -INF
-
-		if squad != null:
-			var slot := StringName("cover:%d" % index)
-
-			if squad.holder_count(slot) > 0 and not squad.holds(slot, self):
-				return -INF
-
-		# gs-npc's own weighting: eight metres of walking per unit of facing.
-		return covered * 8.0 - away
-
-	var best := GSNpcAiTactics.best_of(data.cover_positions, scorer)
-
-	if best < 0 or is_inf(float(scorer.call(data.cover_positions[best], best))):
-		return Vector3.INF
+	var best: int
 
 	if squad != null:
-		squad.release_prefixed("cover:", self)
-		squad.claim(StringName("cover:%d" % best), self, 1)
+		best = squad.cover_index(
+			data.cover_positions, data.cover_normals, data.cover_flags, here, threat, max_distance, self
+		)
+	else:
+		best = GSNpcAiSquad.cover_index_alone(
+			data.cover_positions, data.cover_normals, data.cover_flags, here, threat, max_distance
+		)
 
-	return data.cover_positions[best]
+	return data.cover_positions[best] if best >= 0 else Vector3.INF
 
 
 ## Goes to cover from [param threat] — the target, or the freshest thing remembered, when

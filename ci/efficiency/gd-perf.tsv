@@ -19,14 +19,6 @@ addons/gs_npc_ai/core/gs_npc_ai_heatmap.gd::value_at::untyped_array	1
 addons/gs_npc_ai/core/gs_npc_ai_memory.gd::<members>::untyped_array	1
 addons/gs_npc_ai/core/gs_npc_ai_sounds.gd::audible::alloc	1
 addons/gs_npc_ai/core/gs_npc_ai_squad.gd::<members>::untyped_array	10
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_drop::untyped_array	1
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_drop_token::alloc	3
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_drop_token::untyped_array	1
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_is_first_waiter::alloc	1
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_is_first_waiter::untyped_array	2
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_keys::untyped_array	1
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_live_holders::alloc	2
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_live_holders::untyped_array	2
 addons/gs_npc_ai/core/gs_npc_ai_squad.gd::describe::untyped_array	1
 addons/gs_npc_ai/core/gs_npc_ai_squad.gd::holder_ids::untyped_array	1
 addons/gs_npc_ai/core/gs_npc_ai_squad.gd::members::untyped_array	1

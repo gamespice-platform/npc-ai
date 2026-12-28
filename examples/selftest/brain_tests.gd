@@ -506,11 +506,11 @@ func _test_squad_review_gaps() -> void:
 	squad.release_token(m[0], &"manual", 0.1)
 	squad.take_token(m[1], &"a", 0.1)
 	squad.release_token(m[1], &"manual", 0.2)
-	_check(squad._cooldown_until.size() == 2, "two given-up tokens leave two cooldowns")
+	_check(squad.cooldown_count() == 2, "two given-up tokens leave two cooldowns")
 	squad.leave(m[0])
-	_check(squad._cooldown_until.size() == 1, "and leaving drops the leaver's")
+	_check(squad.cooldown_count() == 1, "and leaving drops the leaver's")
 	squad.sweep(5.0)
-	_check(squad._cooldown_until.is_empty(), "an expired cooldown is dropped on the next sweep")
+	_check(squad.cooldown_count() == 0, "an expired cooldown is dropped on the next sweep")
 
 	# A refused first waiter that went quiet does not hold a free token.
 	var q := _token_squad(1, 1)

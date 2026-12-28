@@ -81,13 +81,6 @@ addons/gs_npc_ai/core/gs_npc_ai_sounds.gd::audible::hot_gdscript	17
 addons/gs_npc_ai/core/gs_npc_ai_sounds.gd::last_id::hot_gdscript	1
 addons/gs_npc_ai/core/gs_npc_ai_sounds.gd::of::hot_gdscript	3
 addons/gs_npc_ai/core/gs_npc_ai_sounds.gd::size::hot_gdscript	1
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_drop::hot_gdscript	4
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_drop_token::hot_gdscript	11
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_is_first_waiter::hot_gdscript	11
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_keys::hot_gdscript	5
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_live_holders::hot_gdscript	18
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_seed_rng::hot_gdscript	3
-addons/gs_npc_ai/core/gs_npc_ai_squad.gd::_trim_log::hot_gdscript	10
 addons/gs_npc_ai/core/gs_npc_ai_squad.gd::claim::hot_gdscript	11
 addons/gs_npc_ai/core/gs_npc_ai_squad.gd::has_member::hot_gdscript	1
 addons/gs_npc_ai/core/gs_npc_ai_squad.gd::has_token::hot_gdscript	1
