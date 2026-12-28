@@ -6,189 +6,27 @@ extends "gs_npc_ai_brain_tactics.gd"
 ## Everything this NPC notices this tick, before anything decides.
 ## In this order, because each step reads the last: the target (senses have run), damage since the last think, what can be heard, what the squad said. Sets the conditions every guard and [GSNpcAiDecorator.Interrupt] reads.
 func _sense() -> void:
-	var c := context.conditions
-	c.begin_tick()
-
-	if npc == null or not npc.is_alive() or memory == null:
-		return
-
-	memory.forget_after = memory_time()
-
-	var now := context.now
-	var has_target := npc.has_target()
-	# Whether GameSpice Sim already ran the damage window with the sighting.
-	var sensed_natively := false
-
-	if has_target:
-		var at := target_position(Vector3.INF)
-
-		# Perceived on this pass, as against held through GameSpice NPC's commitment grace. The
-		# senses stamp `target_seen_at` with the director's clock on every pass that sees it.
-		var seen := absf(npc.target_seen_at - _world_now()) < 0.0001
-
-		var entry: GSNpcAiMemory.Entry = null
-
-		# Tracked through the grace as well as when seen: during the grace the senses hand over the target's
-		# position, so the search starts where the chase ended, with the target's velocity.
-		if memory.native != null:
-			entry = _sense_native(c, at, now)
-			sensed_natively = true
-
-		if entry != null and seen:
-			_report(entry, now)
-
-		c.set_flag(GSNpcAiConditions.SEE_ENEMY if seen else GSNpcAiConditions.ENEMY_OCCLUDED)
-
-		if npc.target_id != _last_target:
-			c.set_flag(GSNpcAiConditions.NEW_ENEMY)
-			# Every role on the old one is let go, or a squad's slots fill with NPCs that
-			# are attacking somebody else.
-			_release_roles_on(_last_target)
-			# A new target is a new fight; a search half done for the old one is over.
-			_end_search()
-	elif _had_target:
-		c.set_flag(GSNpcAiConditions.LOST_ENEMY)
-		_release_roles_on(_last_target)
-
-	_had_target = has_target
-	_last_target = npc.target_id if has_target else &""
-
-	if memory.native != null and not sensed_natively:
-		_sense_native(c, Vector3.INF, now)
-
-	if npc.def != null and npc.health_fraction() <= low_health_fraction:
-		c.set_flag(GSNpcAiConditions.LOW_HEALTH)
-
-	_listen(c)
-
-	if squad != null and squad.pull_reports and (squad_pull_interval <= 0.0 or context.now - _pulled_at >= squad_pull_interval):
-		_pulled_at = context.now
-		_report_seq = squad.pull(self, _report_seq)
-
-	if _informed_pending:
-		c.set_flag(GSNpcAiConditions.SQUAD_INFORMED)
-		_informed_pending = false
-
-	if has_target and holds_attack_slot():
-		c.set_flag(GSNpcAiConditions.HAS_ATTACK_SLOT)
-
-	if squad != null:
-		if squad.tokens.enabled:
-			squad.token_sight(self, c.has(GSNpcAiConditions.SEE_ENEMY), _world_now())
-		squad.sweep(_world_now())
-
-
-## GameSpice Sim's half of [method _sense] (see [member GSNpcAiMemory.native]): the target sighted at [param at]
-## (none when [constant Vector3.INF]) and the damage window, in one call. The sighted entry, or null.
-func _sense_native(c: GSNpcAiConditions, at: Vector3, now: float) -> GSNpcAiMemory.Entry:
-	var max_health := npc.def.max_health if npc.def != null else 0.0
-	var out: PackedFloat64Array = memory.native.think(
-		npc.target_id, at, now, _pending_damage, max_health, heavy_damage_window, heavy_damage_fraction
-	)
-
-	# The script keeps a negative pending too: it is only logged, and zeroed, when positive.
-	if _pending_damage > 0.0:
-		_pending_damage = 0.0
-
-	c.set_flag(int(out[0]))
-
-	if out.size() == 1:
-		return null
-
-	return memory.mirror(npc.target_id, out, 1)
+	GSNpcAiNative.think.sense(self)
 
 
 ## Hears what the world's [GSNpcAiSounds] has said since the last think.
 func _listen(c: GSNpcAiConditions) -> void:
-	if sounds == null:
-		sounds = GSNpcAiSounds.of(director)
-
-		if sounds == null:
-			return
-
-	# Nothing said since it last listened: `audible` would return nothing.
-	if sounds.last_id() == _last_heard_id:
-		if in_danger():
-			c.set_flag(GSNpcAiConditions.HEAR_DANGER)
-		return
-
-	var world_now := _world_now()
-	var hearing := character.alertness if character != null else 1.0
-	var here := npc.position()
-	var turn_to := Vector3.INF
-
-	for sound in sounds.audible(here, world_now, hearing, _last_heard_id):
-		match sound.kind:
-			GSNpcAiSounds.Kind.DANGER:
-				# The nearest danger wins. A reflex rather than a decision, so there is no
-				# reaction gate: an NPC that stood still for its reaction time with a
-				# grenade at its feet would read as one that had not noticed.
-				if _danger_until < world_now or here.distance_to(sound.position) < here.distance_to(_danger_at):
-					_danger_at = sound.position
-					_danger_extent = sound.extent
-					_danger_until = sound.expires_at
-
-			GSNpcAiSounds.Kind.COMBAT:
-				c.set_flag(GSNpcAiConditions.HEAR_COMBAT)
-				# Attributed to its maker when the maker is somebody this NPC could fight;
-				# otherwise it is a fight somewhere — an ally's, an explosion — and that is
-				# still worth going to see.
-				var who := sound.owner if _is_enemy(sound.owner) else NOISE
-				memory.heard(who, sound.position, context.now)
-				turn_to = sound.position
-
-			GSNpcAiSounds.Kind.MOVEMENT:
-				if _is_enemy(sound.owner):
-					c.set_flag(GSNpcAiConditions.HEAR_ENEMY)
-					memory.heard(sound.owner, sound.position, context.now)
-					turn_to = sound.position
-
-	_last_heard_id = sounds.last_id()
-
-	if in_danger():
-		c.set_flag(GSNpcAiConditions.HEAR_DANGER)
-
-	# Turns toward what it heard when it has nothing better to look at, so its eyes — the
-	# sight cone GameSpice NPC checks — can find what its ears did.
-	if turn_to != Vector3.INF and not npc.has_target():
-		face(turn_to - here)
+	GSNpcAiNative.think.listen(self, c)
 
 
 ## Whether [param id] is somebody this NPC could fight: a candidate its director knows.
 func _is_enemy(id: StringName) -> bool:
-	if id == &"" or director == null or not director.has_method(&"candidate_position"):
-		return false
-
-	var found: Variant = director.call(&"candidate_position", id, Vector3.INF)
-	return found is Vector3 and found != Vector3.INF
+	return GSNpcAiNative.think.is_enemy(self, id)
 
 
 ## Tells the squad what it sees, at most every [member report_interval].
 ## Only an NPC with some tactics calls out: below [constant CALLOUT_TACTICS] it fights alone, half of what makes the easy preset easy.
 func _report(entry: GSNpcAiMemory.Entry, now: float) -> void:
-	if squad == null or tactics() < CALLOUT_TACTICS:
-		return
-
-	if now - _last_report < report_interval:
-		return
-
-	_last_report = now
-	squad.report(self, entry.id, entry.position, entry.velocity, now)
+	GSNpcAiNative.think.report(self, entry.id, entry.position, entry.velocity, now)
 
 
 ## Called by [GSNpcAiSquad.report] when a squadmate saw something. True when it was news.
 func _squad_report(
 	enemy: StringName, position: Vector3, velocity: Vector3, seen_at: float
 ) -> bool:
-	if memory == null or context == null:
-		return false
-
-	var news := memory.informed(enemy, position, velocity, seen_at, context.now)
-
-	if news:
-		# A flag rather than the condition itself: this is called during ANOTHER member's
-		# think, which may come after this one's, and the condition would be wiped by the
-		# next `begin_tick` before anything read it.
-		_informed_pending = true
-
-	return news
+	return GSNpcAiNative.think.informed(self, enemy, position, velocity, seen_at)

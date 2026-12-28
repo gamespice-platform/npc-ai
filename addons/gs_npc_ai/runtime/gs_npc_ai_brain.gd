@@ -5,8 +5,6 @@ extends "gs_npc_ai_brain_senses.gd"
 ## A game subclasses it and builds its decision in [method _build] (once, at spawn), e.g. `tree = GSNpcAiSelector.new(&"root", [GSNpcAiSequence.new(&"chase", [...]), GSNpcAiLeaf.Action.new(&"wander", _wander)])`.
 ## Extended by PATH, like every brain: a script in a mounted GameSpice Cloud pack cannot resolve a `class_name`, which is why `brain_script_path` is a path.
 
-const _Leaves := preload("gs_npc_ai_brain_leaves.gd")
-
 
 func _npc_ready() -> void:
 	scheduler = _find_scheduler()
@@ -89,49 +87,7 @@ func utility_choose() -> StringName:
 
 
 func _npc_think(delta: float) -> void:
-	if context == null:
-		return
-
-	_thinking = false
-	var sched := _sched()
-
-	# The delta of every tick skipped since the last think, so cooldowns and timeouts keep real time.
-	# Movement keeps the tick's own delta: the skipped ticks were walked by _cruise.
-	if sched != null:
-		var admitted := sched.admit(self, delta)
-		if admitted < 0.0:
-			_cruise(delta)
-			return
-		_step_delta = delta
-		_thinking = true
-		delta = admitted
-
-	_cruise_on = false
-	context.advance(delta)
-
-	_refresh_character()
-	_sense()
-
-	if npc != null:
-		_facing_at_tick = npc.facing()
-		if _hurt_look_at != Vector3.INF and context.now >= _hurt_look_due:
-			if not npc.has_target():
-				face(_hurt_look_at - npc.position())
-			_hurt_look_at = Vector3.INF
-		if character != null and character.track_lag > 0.0 and npc.has_target() and memory != null:
-			var entry := memory.get_entry(npc.target_id, context.now)
-			if entry != null:
-				character.track_velocity(entry.velocity, context.now)
-
-	if tree != null:
-		last_status = _tree_walker.tick(tree, context)
-
-	if machine != null:
-		machine.tick(context)
-
-	_thinking = false
-	if sched != null and is_instance_valid(sched):
-		sched.finish(self)
+	GSNpcAiNative.think.run(self, delta)
 
 
 ## Being hurt is information, and it arrives here whatever the subclass does with it.
@@ -247,7 +203,7 @@ func _seeded(from: GSNpcAiCharacter) -> GSNpcAiCharacter:
 func surround(
 	ctx: GSNpcAiContext, speed: float, radius: float = 4.0, spacing: float = 1.6
 ) -> GSNpcAiNode.Status:
-	return _Leaves.surround(self, ctx, speed, radius, spacing)
+	return GSNpcAiNative.leaves.surround(self, ctx, speed, radius, spacing)
 
 
 ## What a member without an attack token does: take the best flanking place on a ring round the target and hold it
@@ -255,34 +211,34 @@ func surround(
 func hold_off(
 	ctx: GSNpcAiContext, speed: float, radius: float = 4.0, spacing: float = 1.6
 ) -> GSNpcAiNode.Status:
-	return _Leaves.hold_off(self, ctx, speed, radius, spacing)
+	return GSNpcAiNative.leaves.hold_off(self, ctx, speed, radius, spacing)
 
 
 ## The squad members waiting on the same target as this one, this one included, in a fixed
 ## order. Alone, or with no squad, just this one.
 func _waiting_with() -> Array:
-	return _Leaves._waiting_with(self)
+	return GSNpcAiNative.leaves.waiting_with(self)
 
 
 ## Which way the enemy at [param center] is probably looking.
 func _enemy_facing(center: Vector3) -> Vector3:
-	return _Leaves._enemy_facing(self, center)
+	return GSNpcAiNative.leaves.enemy_facing(self, center)
 
 
 ## Where to aim at the target from [param muzzle], leading it and missing by this character's aim.
 ## Fed the velocity this NPC's memory measured, not the true one; each call is a new shot. [constant Vector3.INF] with no target.
 func aim_solution(muzzle: Vector3, travel_speed: float = 0.0) -> Vector3:
-	return _Leaves.aim_solution(self, muzzle, travel_speed)
+	return GSNpcAiNative.leaves.aim_solution(self, muzzle, travel_speed)
 
 
 ## Whether this NPC may shoot now: sees the target, has reacted, faces it, lane clear of squadmates, fire throttle open.
 func ready_to_fire(muzzle: Vector3, tolerance_deg: float = 12.0) -> bool:
-	return _Leaves.ready_to_fire(self, muzzle, tolerance_deg)
+	return GSNpcAiNative.leaves.ready_to_fire(self, muzzle, tolerance_deg)
 
 
 ## Whether a shot from [param from] to [param to] passes clear of every squadmate.
 func fire_lane_clear(from: Vector3, to: Vector3, clearance: float = 0.8) -> bool:
-	return _Leaves.fire_lane_clear(self, from, to, clearance)
+	return GSNpcAiNative.leaves.fire_lane_clear(self, from, to, clearance)
 
 
 ## Keeps between [param near] and [param far] metres from the target, strafing across it, facing it.
@@ -290,22 +246,22 @@ func fire_lane_clear(from: Vector3, to: Vector3, clearance: float = 0.8) -> bool
 func hold_range(
 	ctx: GSNpcAiContext, speed: float, near: float = 8.0, far: float = 16.0, spacing: float = 1.6
 ) -> GSNpcAiNode.Status:
-	return _Leaves.hold_range(self, ctx, speed, near, far, spacing)
+	return GSNpcAiNative.leaves.hold_range(self, ctx, speed, near, far, spacing)
 
 
 ## Patrols the hottest cells near it and waits at each facing the traffic. FAILURE with no heat map, nothing hot, or too little tactics.
 func patrol_hot(ctx: GSNpcAiContext, speed: float, radius: float = 40.0) -> GSNpcAiNode.Status:
-	return _Leaves.patrol_hot(self, ctx, speed, radius)
+	return GSNpcAiNative.leaves.patrol_hot(self, ctx, speed, radius)
 
 
 ## Gets out of a danger's reach and waits there until it is over. A ready-made leaf.
 func flee_danger(ctx: GSNpcAiContext, speed: float) -> GSNpcAiNode.Status:
-	return _Leaves.flee_danger(self, ctx, speed)
+	return GSNpcAiNative.leaves.flee_danger(self, ctx, speed)
 
 
 ## What being hurt by [param by] tells this NPC: go and look, or (by vengefulness) switch target.
 func _hurt_by(by: StringName, amount: float) -> void:
-	_Leaves._hurt_by(self, by, amount)
+	GSNpcAiNative.leaves.hurt_by(self, by, amount)
 
 
 func describe() -> Dictionary:

@@ -263,10 +263,7 @@ func reaction_remaining(seen_at: float, now: float) -> float:
 ## skewed amount that is the same every time it is asked (most sightings quick, now and then
 ## a slow one). Never shorter than the plain reaction; 0 [member reaction_jitter] is exactly it.
 func effective_reaction(seen_at: float) -> float:
-	if reaction_jitter <= 0.0 or reaction_time <= 0.0:
-		return reaction_time
-	var u := unit(int(seen_at * 1000.0) + 0x3a1c)
-	return reaction_time * (1.0 + reaction_jitter * 1.2 * u * u)
+	return GSNpcAiNative.character.effective_reaction(self, seen_at)
 
 
 ## Whether a target last seen at [param seen_at] is still believed to be findable.
@@ -282,62 +279,34 @@ func sight_range(base: float) -> float:
 ## How long it stands still after committing to a target at [param seen_at]. Capped by the
 ## effective reaction, so it only fills time the NPC was not going to act in anyway.
 func hesitation(seen_at: float) -> float:
-	if hesitate <= 0.0:
-		return 0.0
-	var h := hesitate * (0.3 + 0.7 * unit(int(seen_at * 1000.0) + 0x51ed))
-	return minf(h, effective_reaction(seen_at))
+	return GSNpcAiNative.character.hesitation(self, seen_at)
 
 
 func is_hesitating(seen_at: float, now: float) -> bool:
-	return hesitate > 0.0 and now - seen_at < hesitation(seen_at)
+	return GSNpcAiNative.character.is_hesitating(self, seen_at, now)
 
 
 ## Delay before turning toward a shooter, the same for the same hit tick.
 func hurt_turn_delay(hit_salt: int) -> float:
-	if hurt_delay <= 0.0:
-		return 0.0
-	return hurt_delay * (0.6 + 0.8 * unit(hit_salt + 0x7e11))
+	return GSNpcAiNative.character.hurt_turn_delay(self, hit_salt)
 
 
 ## Strafe direction in [-1, 1] at [param now] for a nominal half-[param period]. Exactly the
 ## plain alternating square wave at 0 [member strafe_jitter]; above it the lengths vary, there
 ## are pauses, and a reversal eases through zero instead of flipping.
 func strafe_drift(now: float, period: float) -> float:
-	var base := 1.0 if fmod(now / period, 2.0) < 1.0 else -1.0
-	if strafe_jitter <= 0.0:
-		return base
-	var p1 := unit(0x2a) * TAU
-	var p2 := unit(0x2b) * TAU
-	var v := sin(TAU * now / (period * 2.0) + p1) + 0.7 * sin(TAU * now / (period * 3.4) + p2)
-	var eased := signf(v) * clampf((absf(v) - 0.25) * 2.0, 0.0, 1.0)
-	return lerpf(base, eased, strafe_jitter)
+	return GSNpcAiNative.character.strafe_drift(self, now, period)
 
 
 ## Yaw offset in radians an idle NPC holding a place looks aside by at [param now]; 0 most of the
 ## time. Windows of 3 to 6 seconds, each with a look (chance [member glance]) held 0.8 to 1.6s.
 func glance_offset(now: float) -> float:
-	if glance <= 0.0:
-		return 0.0
-	var window := 4.5
-	var k := int(floor(now / window))
-	var start := float(k) * window
-	if unit(k * 7 + 0x61) >= glance:
-		return 0.0
-	var hold := 0.8 + 0.8 * unit(k * 7 + 0x62)
-	var at := 3.0 * 0.5 * unit(k * 7 + 0x63)
-	if now < start + at or now > start + at + hold:
-		return 0.0
-	var side := 1.0 if unit(k * 7 + 0x64) < 0.5 else -1.0
-	return side * deg_to_rad(35.0 + 55.0 * unit(k * 7 + 0x65))
+	return GSNpcAiNative.character.glance_offset(self, now)
 
 
 ## Feeds the velocity the aim leads with; call each think while there is a target.
 func track_velocity(velocity: Vector3, now: float) -> void:
-	if track_lag <= 0.0 or _vel_at < 0.0 or now - _vel_at > 1.0 or now < _vel_at:
-		_vel_est = velocity
-	else:
-		_vel_est = _vel_est.lerp(velocity, 1.0 - exp(-(now - _vel_at) / track_lag))
-	_vel_at = now
+	GSNpcAiNative.character.track_velocity(self, velocity, now)
 
 
 
@@ -356,118 +325,20 @@ func aim_point(
 	travel_speed: float,
 	shot_seed: int
 ) -> Vector3:
-	var aim := target_position
-
-	if travel_speed > 0.0 and aim_skill > 0.0:
-		var distance := from.distance_to(target_position)
-		var flight := distance / travel_speed
-				# Partial leading, not a threshold: a fraction is the same curve as the original's 0.4 and 0.8
-				# cliffs without the cliffs, and a bot at 0.5 leading half as far misses behind a runner
-				# like a mediocre player.
-		var lead := _vel_est if (track_lag > 0.0 and _vel_at >= 0.0) else target_velocity
-		aim += lead * flight * aim_skill
-
-	var spread := aim_error()
-
-	if spread <= 0.0:
-		return aim
-
-	var direction := aim - from
-	var distance_to_aim := direction.length()
-
-	if distance_to_aim <= 0.001:
-		return aim
-
-	direction /= distance_to_aim
-
-	# A point on a disc perpendicular to the aim, at the distance of the target, whose
-	# radius is the tangent of the error angle. Doing it in world space rather than as
-	# an angle keeps the miss proportional to range, which is how a real one behaves.
-	var basis_up := Vector3.UP
-	if absf(direction.dot(basis_up)) > 0.99:
-		# Aiming straight up or down. Any perpendicular will do and UP is not one.
-		basis_up = Vector3.RIGHT
-
-	var right := direction.cross(basis_up).normalized()
-	var up := right.cross(direction).normalized()
-
-	var angle := unit(shot_seed) * TAU
-	# sqrt of a uniform sample, or every miss clusters in the middle of the cone: the
-	# area of a disc grows with the square of the radius, so a uniform radius is not a
-	# uniform point.
-	var radius := sqrt(unit(shot_seed ^ 0x5bf03635)) * tan(spread) * distance_to_aim
-
-	return aim + (right * cos(angle) + up * sin(angle)) * radius
+	return GSNpcAiNative.character.aim_point(
+			self, from, target_position, target_velocity, travel_speed, shot_seed
+		)
 
 
 ## Turns [param current] toward [param wanted], no faster than this character can.
 ## Both are directions. Returns the new direction, [param wanted] once within one tick's turn.
 func turn_view(current: Vector3, wanted: Vector3, delta: float) -> Vector3:
-	if current.length_squared() <= 0.0001:
-		return wanted
-	if wanted.length_squared() <= 0.0001:
-		return current
-
-	var from := current.normalized()
-	var to := wanted.normalized()
-
-	if _over_amt > 0.001:
-		_over_amt *= exp(-delta * 3.0)
-		to = to.rotated(_over_axis, _over_amt)
-
-	var angle := from.angle_to(to)
-	_peak_turn = maxf(_peak_turn, angle)
-
-	if _peak_turn >= 0.35 and angle <= _peak_turn * 0.15:
-		to = _arm_overshoot(to, from, _peak_turn)
-		_peak_turn = 0.0
-		angle = from.angle_to(to)
-
-	if angle <= 0.0001:
-		_peak_turn = 0.0
-		return to
-
-	# Eased, then clamped. The ease is what makes tracking look like following; the
-	# clamp is what stops a bot snapping its head round in one tick, and a bot with
-	# only the ease still snaps when the error is large.
-	var wanted_step := angle * clampf(view_factor * delta * 8.0, 0.0, 1.0)
-	var limit := deg_to_rad(view_turn_deg) * delta
-	var step := minf(wanted_step, limit)
-
-	if step >= angle:
-		_peak_turn = 0.0
-		return to
-
-	var axis := from.cross(to)
-
-	if axis.length_squared() <= 0.000001:
-				# Exactly opposite: the cross is zero, so pick an axis. Not `from.cross(UP)`, a HORIZONTAL axis
-				# for a level view, which tipped the head back a degree a tick instead of turning round.
-				# Turn about UP unless the view is itself straight up or down.
-		axis = Vector3.UP if absf(from.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
-
-	return from.rotated(axis.normalized(), step)
-
-
-## Near the end of a big turn (the ease never quite arrives), aim a little past the target; the
-## shifted target then decays back so the view returns.
-func _arm_overshoot(to: Vector3, from: Vector3, peak: float) -> Vector3:
-	if overshoot <= 0.0 or _over_amt > 0.001:
-		return to
-	var axis := from.cross(to)
-	if axis.length_squared() <= 0.000001:
-		return to
-	_turns += 1
-	_over_axis = axis.normalized()
-	_over_amt = minf(peak, 1.57) * overshoot * (0.15 + 0.25 * unit(_turns * 13 + 0x71))
-	return to.rotated(_over_axis, _over_amt)
+	return GSNpcAiNative.character.turn_view(self, current, wanted, delta)
 
 
 ## Whether this character takes a shot it is otherwise able to take.
 func should_fire(shot_seed: int) -> bool:
-	if fire_throttle >= 1.0:
-		return true
-	return unit(shot_seed ^ 0x27d4eb2f) < fire_throttle
+	return GSNpcAiNative.character.should_fire(self, shot_seed)
 
 
 
