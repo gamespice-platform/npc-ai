@@ -8,13 +8,13 @@ func _test_steering() -> void:
 
 	var steering := GSNpcAiSteering.native()
 
-	var crowded := steering.separate(
+	var crowded: Vector3 = steering.separate(
 		Vector3.ZERO, PackedVector3Array([Vector3(1, 0, 0), Vector3(0, 0, 1)]), 3.0, Vector3.ZERO
 	)
 	_check(crowded.x < 0.0 and crowded.z < 0.0, "separation pushes away from a crowd")
 
-	var touching := steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(0.1, 0, 0)]), 3.0, Vector3.ZERO)
-	var distant := steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(2.9, 0, 0)]), 3.0, Vector3.ZERO)
+	var touching: Vector3 = steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(0.1, 0, 0)]), 3.0, Vector3.ZERO)
+	var distant: Vector3 = steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(2.9, 0, 0)]), 3.0, Vector3.ZERO)
 	_check(
 		touching.length() > 0.0 and distant.length() >= 0.0,
 		"and something nearly touching pushes harder than something at the edge",
@@ -29,13 +29,13 @@ func _test_steering() -> void:
 	# One NPC directly on top of another. The horizontal offset is nothing, so without
 	# a tie-break the push is nothing and the pair stays stacked for ever — which is
 	# exactly what happened in this addon's own crowd test before the tie-break existed.
-	var stacked := steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(0, -1.4, 0)]), 1.6, Vector3.ZERO)
+	var stacked: Vector3 = steering.separate(Vector3.ZERO, PackedVector3Array([Vector3(0, -1.4, 0)]), 1.6, Vector3.ZERO)
 	_check(
 		stacked == Vector3.ZERO,
 		"a stacked pair cannot be separated by a horizontal push alone"
 	)
 
-	var broken_apart := steering.separate(
+	var broken_apart: Vector3 = steering.separate(
 		Vector3.ZERO, PackedVector3Array([Vector3(0, -1.4, 0)]), 1.6, Vector3.RIGHT
 	)
 	_check(
