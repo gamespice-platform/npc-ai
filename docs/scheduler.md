@@ -21,7 +21,7 @@ A skipped brain returns early from `_npc_think`; the next think gets the time of
 
 ## Native walk and tiers
 
-`GSSimNpcAiSched` (gs-sim) walks every brain's phase, interval and grant once a tick, names the few with work, and tiers the ones due in one call. Script gathers their positions, targets and `visibility_source` answers, grants and defers. Without the library no brain is granted by the walk and every brain stays in `idle_tier`.
+`GSSimNpcAiSched` (gs-sim) walks every brain's phase, interval and grant once a tick, names the few with work, and tiers the ones due in one call. It reads their positions and targets off the NPCs itself, asks `visibility_source`, grants and defers; the node is one call per method. Without the library no brain is granted by the walk and every brain stays in `idle_tier`.
 
 ## Budget
 

@@ -50,19 +50,11 @@ var used_us: int = 0
 var peak_us: int = 0
 
 var _backend: StringName = &""
-var _by_key: Dictionary[Variant, Agent] = {}
-var _by_handle: Dictionary[int, Agent] = {}
 var _native: Object = null
 var _native_tried: bool = false
 var _map: RID = RID()
 var _own_map: bool = false
 static var _rvo_cache: int = -1
-
-
-class Agent extends RefCounted:
-	var key: Variant = null
-	var source: Object = null
-	var handle: int = 0
 
 
 func _init() -> void:
@@ -129,10 +121,10 @@ func is_native() -> bool:
 
 ## How many agents are known.
 func agent_count() -> int:
-	return _by_key.size()
+	return _native.agent_count() if _native != null else 0
 
 
-## Per-tick upkeep: gathers the sources' positions; gs-sim takes the velocities, forgets the agents not steered lately and loads the grid.
+## Per-tick upkeep in gs-sim: reads where every source stands, takes the velocities, forgets the agents not steered lately and loads the grid.
 func advance(delta: float) -> void:
 	if not config.enabled:
 		return
@@ -142,16 +134,7 @@ func advance(delta: float) -> void:
 	if _setup_native():
 		_native.settings(config.horizon, config.max_neighbours, config.neighbour_range, config.max_scan,
 				config.min_forward, config.cell_size, config.max_tier, config.calm_interval)
-		var handles := PackedInt64Array()
-		var positions := PackedVector3Array()
-		for a: Agent in _by_key.values():
-			if is_instance_valid(a.source):
-				handles.append(a.handle)
-				positions.append(a.source.call(&"position"))  # perf-lint: allow dynamic_call duck-typed source, any object with position()
-		var dropped: PackedInt64Array = _native.advance(tick, delta, config.forget_ticks, handles, positions)
-		for handle in dropped:
-			_by_key.erase(_by_handle[handle].key)
-			_by_handle.erase(handle)
+		_native.advance(tick, delta, config.forget_ticks)
 	used_us = Time.get_ticks_usec() - t0
 
 
@@ -160,10 +143,7 @@ func steer(key: Variant, source: Object, want: Vector3, tier: int = 0, radius: f
 	if not config.enabled or not _setup_native():
 		return want
 	var t0 := Time.get_ticks_usec()
-	var a: Agent = _by_key.get(key)
-	if a == null:
-		a = _register_agent(key, source, radius if radius > 0.0 else config.radius)
-	var result: Vector3 = _native.steer(a.handle, want, tier, tick)
+	var result: Vector3 = _native.steer(key, source, want, tier, radius if radius > 0.0 else config.radius, tick)
 	used_us += Time.get_ticks_usec() - t0
 	peak_us = maxi(peak_us, used_us)
 	return result
@@ -176,7 +156,7 @@ func describe() -> Dictionary[String, Variant]:
 		"scanned": n_scanned, "avoided": n_avoided, "pushed": n_pushed,
 	}
 	return {
-		"enabled": config.enabled, "backend": String(backend()), "native": is_native(), "agents": _by_key.size(),
+		"enabled": config.enabled, "backend": String(backend()), "native": is_native(), "agents": agent_count(),
 		"tick": tick, "used_us": used_us, "peak_us": peak_us, "stats": stats,
 	}
 
@@ -185,7 +165,7 @@ func describe() -> Dictionary[String, Variant]:
 func describe_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"npc ai avoidance: %s, backend %s (%s), %d agents, tick %d" % [
-			"on" if config.enabled else "off", backend(), "native" if is_native() else "no gs-sim", _by_key.size(), tick],
+			"on" if config.enabled else "off", backend(), "native" if is_native() else "no gs-sim", agent_count(), tick],
 		"frame %d us, peak %d" % [used_us, peak_us],
 		"steered %d, reused %d, skipped %d (calm tier), avoided %d, pushed apart %d, scanned %d" % [
 			n_steered, n_reused, n_skipped, n_avoided, n_pushed, n_scanned],
@@ -219,23 +199,11 @@ func _count(i: int) -> int:
 	return _native.counts()[i] if _native != null else 0
 
 
-func _register_agent(key: Variant, source: Object, radius: float) -> Agent:
-	var a := Agent.new()
-	a.key = key
-	a.source = source
-	a.handle = _native.add(source.call(&"position"), radius)
-	_by_key[key] = a
-	_by_handle[a.handle] = a
-	return a
-
-
 func _release_all() -> void:
 	if _native != null:
 		_native.clear()
 	_native = null
 	_native_tried = false
-	_by_key.clear()
-	_by_handle.clear()
 	if _own_map and _map.is_valid():
 		NavigationServer3D.free_rid(_map)
 	_map = RID()

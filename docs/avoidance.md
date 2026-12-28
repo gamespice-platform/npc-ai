@@ -15,7 +15,7 @@ The host adds one `GSNpcAiAvoidance` node, gives it a config (`apply_config`) an
 
 ### Native separation pass
 
-The agent table and both backends are in gs-sim (`GSSimNpcAiAvoid`): `advance()` gathers each source's `position()` and hands the batch over once a tick, and every `steer()` is answered there, including the calm-tier skip and reuse and the RVO agents. There is no script pass: without the library `steer()` returns what was asked for and the node logs a warning.
+The agent table and both backends are in gs-sim (`GSSimNpcAiAvoid`): `advance()` is one call a tick, in which gs-sim reads every source's position itself (a source whose script overrides `position()` is asked), and every `steer()` is answered there, including the calm-tier skip and reuse and the RVO agents. There is no script pass: without the library `steer()` returns what was asked for and the node logs a warning.
 
 `rvo_supported()` asks the navigation server for a map and an agent and checks both RIDs are valid (a build without the navigation module, or the dummy server, returns invalid ones). It never looks at a platform name. `backend()` reports what is in use; `rvo_probe` replaces the probe in tests.
 

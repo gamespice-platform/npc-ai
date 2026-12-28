@@ -18,8 +18,6 @@ var _director: Node = null
 var _stamp: float = NAN
 var _frame: int = -1
 var _timed: bool = false
-var _ids := PackedInt64Array()
-var _at := PackedVector3Array()
 
 
 ## The crowd on [param director], made and attached on first ask; null when the director cannot list its NPCs.
@@ -75,14 +73,4 @@ func _refresh() -> void:
 		grid = ClassDB.instantiate(NATIVE_CLASS)
 		grid.setup(CELL)
 
-	_ids.clear()
-	_at.clear()
-	var npcs: Array = _director.call(&"all_npcs")
-	for entry in npcs:
-		var npc := entry as GSNpcInstance
-		if npc != null and npc.is_alive():
-			var _n := _ids.append(npc.instance_id)
-			var _p := _at.append(npc.position())
-
-	grid.clear()
-	grid.fill(_ids, _at)
+	grid.fill_npcs(_director.call(&"all_npcs"))  # perf-lint: allow dynamic_call one call a tick for the whole crowd
