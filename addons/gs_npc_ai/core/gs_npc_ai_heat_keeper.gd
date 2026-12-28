@@ -50,8 +50,7 @@ func tick(
 	if _since_sample >= sample_every:
 		_since_sample = 0.0
 
-		for at in positions:
-			heatmap.record(GSNpcAiHeatmap.TRAFFIC, at, now)
+		heatmap.record_all(GSNpcAiHeatmap.TRAFFIC, PackedVector3Array(positions), now)
 
 	if persist and _since_save >= save_every:
 		_since_save = 0.0

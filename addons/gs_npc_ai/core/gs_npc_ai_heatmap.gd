@@ -34,6 +34,15 @@ func record(channel: StringName, position: Vector3, now: float, weight: float = 
 		_heat.record(channel, position, now, weight, cell_size, half_life, capacity)
 
 
+## [method record] for every point of [param positions]. A subclass's own [method record] is asked for each.
+func record_all(channel: StringName, positions: PackedVector3Array, now: float, weight: float = 1.0) -> void:
+	if GSNativeHooks.overridden(self, GSNpcAiHeatmap, PackedStringArray(["record"]), "the NPC heat map"):
+		for at in positions:
+			record(channel, at, now, weight)
+	elif _heat != null:
+		_heat.record_all(channel, positions, now, weight, cell_size, half_life, capacity)
+
+
 ## The weight of [param channel] at [param position], decayed to [param now].
 func value_at(channel: StringName, position: Vector3, now: float) -> float:
 	return 0.0 if _heat == null else _heat.value_at(channel, position, now, cell_size, half_life)
