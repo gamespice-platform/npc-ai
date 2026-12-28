@@ -131,6 +131,9 @@ static func _kind_of(node: GSNpcAiNode) -> GSNpcAiNode.Kind:
 	elif node is GSNpcAiLeaf.Action:
 		kind = GSNpcAiNode.Kind.ACTION
 		stock = GSNpcAiLeaf.Action
+	elif node is GSNpcAiNativeLeaf:
+		kind = GSNpcAiNode.Kind.NATIVE
+		stock = GSNpcAiNativeLeaf
 	elif node is GSNpcAiDecorator.Inverter:
 		kind = GSNpcAiNode.Kind.INVERTER
 		stock = GSNpcAiDecorator.Inverter

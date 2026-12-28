@@ -36,6 +36,8 @@ enum Kind {
 	PARALLEL,
 	RANDOM_SELECTOR,
 	UTILITY_GATE,
+	## A [GSNpcAiNativeLeaf].
+	NATIVE,
 }
 
 ## The stock rules for a node ticked on its own: under a parent of a game's own, or by a test. Holds no state.

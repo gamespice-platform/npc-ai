@@ -17,7 +17,7 @@ cp -r npc-ai/addons/gs_npc_ai your-project/addons/   # then enable the plugin; c
 
 | Piece | What it does | More | State |
 | --- | --- | --- | --- |
-| Behaviour tree (`GSNpcAiSelector`, `GSNpcAiSequence`, `GSNpcAiLeaf`, decorators, `GSNpcAiParallel`) | Picks what to do each tick and remembers what was running. | [docs/decisions.md](docs/decisions.md) | Works |
+| Behaviour tree (`GSNpcAiSelector`, `GSNpcAiSequence`, `GSNpcAiLeaf`, `GSNpcAiNativeLeaf`, decorators, `GSNpcAiParallel`) | Picks what to do each tick and remembers what was running. | [docs/decisions.md](docs/decisions.md) | Works |
 | State machine (`GSNpcAiMachine`, `GSNpcAiState`) | For NPCs that are simpler than a tree. | [docs/decisions.md](docs/decisions.md) | Works |
 | Blackboard (`GSNpcAiBlackboard`) | Per-NPC memory whose entries expire. | [docs/decisions.md](docs/decisions.md) | Works |
 | Utility scoring (`GSNpcAiUtility`, `GSNpcAiCurve`, `GSNpcAiPersonality`) | Scores actions with response curves and picks one without flip-flopping. | [docs/utility.md](docs/utility.md) | Works |

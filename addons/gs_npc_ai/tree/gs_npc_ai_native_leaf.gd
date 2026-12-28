@@ -1,0 +1,79 @@
+class_name GSNpcAiNativeLeaf
+extends GSNpcAiNode
+
+## A leaf of a game's own tree that gs-sim runs, with no script per think.
+## Each [enum Op] stands for the brain method of its name, and a brain that overrides that method is still the one called. For a leaf written as a method of the brain, pass [method hook_of] as [param p_hook]: where a subclass defines it, it is called instead, with the context, and answers as a callable leaf does.
+
+## In the order of gs-sim's [code]game_leaf.rs[/code].
+enum Op {
+	## Has a target and has reacted to it.
+	SEES,
+	## [code]claim_attack_slot[/code].
+	ATTACK_SLOT,
+	## [code]remembers_target[/code].
+	REMEMBERS,
+	## Straight at the target (a brain's [code]_target_position[/code] where it has one), spread by [member spacing].
+	ADVANCE,
+	## [code]surround[/code] at [member radius] and [member spacing].
+	SURROUND,
+	## [code]search[/code] with [member spacing].
+	SEARCH,
+	## [code]patrol_hot[/code] within [member radius].
+	PATROL,
+	## A drifting walk, aiming [member radius] ahead.
+	WANDER,
+}
+
+var op: Op = Op.SEES:
+	set(value):
+		op = value
+		_touch()
+
+## Times the brain's [code]speed[/code].
+var speed_scale: float = 1.0:
+	set(value):
+		speed_scale = value
+		_touch()
+
+var radius: float = 0.0:
+	set(value):
+		radius = value
+		_touch()
+
+var spacing: float = 0.0:
+	set(value):
+		spacing = value
+		_touch()
+
+## [code]func(ctx: GSNpcAiContext) -> Status | bool[/code], called instead of [member op] when valid.
+var hook: Callable = Callable():
+	set(value):
+		hook = value
+		_touch()
+
+
+func _init(p_name: StringName = &"", p_op: Op = Op.SEES, p_speed_scale: float = 1.0, p_radius: float = 0.0, p_spacing: float = 0.0, p_hook: Callable = Callable()) -> void:
+	super(p_name)
+	op = p_op
+	speed_scale = p_speed_scale
+	radius = p_radius
+	spacing = p_spacing
+	hook = p_hook
+
+
+## [param brain]'s own [param method] where it has one, else an invalid callable.
+static func hook_of(brain: Object, method: StringName) -> Callable:
+	return Callable(brain, method) if brain.has_method(method) else Callable()
+
+
+func _touch() -> void:
+	if _walk_id != 0:
+		_tell_walk(&"touch")
+
+
+func _tick(ctx: GSNpcAiContext) -> Status:
+	# An older gs-sim would read this kind as a node of the game's own and call back here for ever.
+	if not ClassDB.class_has_integer_constant(&"GSSimNpcAiTree", &"NATIVE"):
+		push_error("GSNpcAiNativeLeaf: this gs-sim has no native game leaves")
+		return Status.FAILURE
+	return _step(Kind.NATIVE, ctx)
