@@ -55,9 +55,9 @@ static func _make() -> RefCounted:
 # hot-script: hook the native side calls this on a token event, only to log it
 func _log_token(granted: bool, about: StringName, held: int) -> void:
 	if granted:
-		GSLog.debug(CHANNEL, "attack token granted: squad " + String(squad_name) + ", target " + String(about) + ", held " + str(held))
+		GSLog.debug(CHANNEL, "attack token granted")
 	else:
-		GSLog.debug(CHANNEL, "attack token released: squad " + String(squad_name) + ", reason " + String(about) + ", held " + str(held))
+		GSLog.debug(CHANNEL, "attack token released")
 
 
 func join(member: Object) -> void:

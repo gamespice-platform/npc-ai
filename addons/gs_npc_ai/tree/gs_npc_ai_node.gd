@@ -138,6 +138,7 @@ func _abort(_ctx: GSNpcAiContext) -> void:
 
 
 ## The stock [method _tick] of [param kind], which is what a subclass calling [code]super[/code] gets.
+# native-twin: GSSimNpcAiTree.step
 func _step(kind: Kind, ctx: GSNpcAiContext) -> Status:
 	var rules := _stock_rules()
 	if rules == null:
@@ -146,12 +147,14 @@ func _step(kind: Kind, ctx: GSNpcAiContext) -> Status:
 
 
 ## The stock [method _enter] of [param kind].
+# native-twin: GSSimNpcAiTree.enter
 func _begin(kind: Kind, ctx: GSNpcAiContext) -> void:
 	var rules := _stock_rules()
 	if rules != null:
 		rules.enter(self, kind, ctx)  # perf-lint: allow dynamic_call one call per node entered outside a walk
 
 
+# hot-script: hook lazy factory for the native tree rules
 static func _stock_rules() -> RefCounted:
 	if _rules == null:
 		_rules = GSNativeHooks.make(&"GSSimNpcAiTree", "no behaviour tree runs")

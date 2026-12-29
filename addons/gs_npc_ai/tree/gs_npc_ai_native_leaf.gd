@@ -96,6 +96,7 @@ func _touch() -> void:
 		_tell_walk(&"touch")
 
 
+# hot-script: hook the virtual _tick a subclass may override or call with super
 func _tick(ctx: GSNpcAiContext) -> Status:
 	# An older gs-sim would read this kind as a node of the game's own and call back here for ever.
 	if not ClassDB.class_has_integer_constant(&"GSSimNpcAiTree", &"NATIVE"):

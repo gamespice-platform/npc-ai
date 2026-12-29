@@ -95,14 +95,14 @@ func tick(ctx: GSNpcAiContext) -> void:
 
 
 # hot-script: hook the native machine calls this on an authoring error, only to log it
-func _warn_unknown(to: StringName) -> void:
-	GSLog.warn(CHANNEL, "a transition names a state that does not exist: from " + String(_current) + " to " + String(to))
+func _warn_unknown(_to: StringName) -> void:
+	GSLog.warn(CHANNEL, "a transition names a state that does not exist")
 
 
 ## Two states sending the NPC to each other. Reported once per tick rather than swallowed, because the alternative is an NPC that vibrates between two behaviours and a server whose tick is mysteriously long.
 # hot-script: hook the native machine calls this when the cap is hit, only to log it
 func _warn_cap() -> void:
-	GSLog.warn(CHANNEL, "a state machine hit its transition cap of " + str(max_transitions_per_tick) + " in " + String(_current))
+	GSLog.warn(CHANNEL, "a state machine hit its transition cap")
 
 
 func describe() -> Dictionary:
