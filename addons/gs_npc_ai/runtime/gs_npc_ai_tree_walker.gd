@@ -116,6 +116,7 @@ func _let_go() -> void:
 	_parents.clear()
 
 
+# hot-script: hook classifies a node once as the tree is compiled, finding override hooks
 static func _kind_of(node: GSNpcAiNode) -> GSNpcAiNode.Kind:
 	var kind := GSNpcAiNode.Kind.OPAQUE
 	var stock: Script = null

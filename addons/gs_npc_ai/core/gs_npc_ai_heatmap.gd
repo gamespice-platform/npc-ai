@@ -34,12 +34,10 @@ func record(channel: StringName, position: Vector3, now: float, weight: float = 
 		_heat.record(channel, position, now, weight, cell_size, half_life, capacity)
 
 
-## [method record] for every point of [param positions]. A subclass's own [method record] is asked for each.
+## [method record] for every point of [param positions], in one native call. A subclass that changes how a point is recorded overrides this too.
+# native-twin: GSSimNpcAiHeat.record_all
 func record_all(channel: StringName, positions: PackedVector3Array, now: float, weight: float = 1.0) -> void:
-	if GSNativeHooks.overridden(self, GSNpcAiHeatmap, PackedStringArray(["record"]), "the NPC heat map"):
-		for at in positions:
-			record(channel, at, now, weight)
-	elif _heat != null:
+	if _heat != null:
 		_heat.record_all(channel, positions, now, weight, cell_size, half_life, capacity)
 
 

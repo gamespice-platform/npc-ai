@@ -76,6 +76,7 @@ func choose(now: float, p_inputs: Callable = Callable()) -> StringName:
 
 
 ## gs-sim's scorer, or null without the library.
+# hot-script: hook lazy factory for the native scorer
 static func native() -> RefCounted:
 	if _scorer == null:
 		_scorer = GSNativeHooks.make(&"GSSimNpcAiUtility", "no utility action is chosen")

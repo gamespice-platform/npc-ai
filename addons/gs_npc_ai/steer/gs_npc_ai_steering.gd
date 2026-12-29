@@ -9,6 +9,7 @@ static var _native: Object = null
 
 
 ## The shared [code]GSSimNpcSteer[/code]; null without GameSpice Sim. First call from the main thread.
+# hot-script: hook lazy factory for the native steering object
 static func native() -> Object:
 	if _native == null and ClassDB.class_exists(&"GSSimNpcSteer"):
 		_native = ClassDB.instantiate(&"GSSimNpcSteer")

@@ -10,14 +10,17 @@ func _find_scheduler() -> GSNpcAiScheduler:
 
 
 ## Where the brain looks for the world's shared nodes; asked only while it has none.
+# hot-script: hook the native motion code asks a brain for this; a game may override it
 func _find_avoider() -> GSNpcAiAvoidance:
 	return GSNpcAiAvoidance.find() as GSNpcAiAvoidance
 
 
+# hot-script: hook the native motion code asks a brain for this; a game may override it
 func _find_sounds() -> GSNpcAiSounds:
 	return GSNpcAiSounds.of(director)
 
 
+# hot-script: hook the native motion code asks a brain for this; a game may override it
 func _find_heatmap() -> GSNpcAiHeatmap:
 	return GSNpcAiHeatmap.of(director)
 

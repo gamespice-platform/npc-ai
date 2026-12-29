@@ -8,5 +8,6 @@ var _ticks: int = 0
 var _wander_angle: float = 0.0
 
 
+# native-twin: GSSimNpcAiSteerBrain.run
 func _npc_think(delta: float) -> void:
 	GSNpcAiNative.steer.run(self, delta)

@@ -167,7 +167,7 @@ func freshest(now: float) -> Entry:
 	if native == null:
 		return null
 
-	var found: Array = native.freshest(now)
+	var found: Array[Variant] = native.freshest(now)
 	return null if found.is_empty() else mirror(found[0], found[1])
 
 

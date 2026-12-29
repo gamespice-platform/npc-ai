@@ -195,6 +195,7 @@ func _setup_native() -> bool:
 	return _native != null
 
 
+# native-twin: GSSimNpcAiAvoidance.counts
 func _count(i: int) -> int:
 	return _native.counts()[i] if _native != null else 0
 

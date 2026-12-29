@@ -87,6 +87,7 @@ func register_service() -> void:
 
 
 ## Sets the config, taking the cost estimate from it.
+# native-twin: GSSimNpcAiScheduler.set_est_cost
 func apply_config(p_config: GSNpcAiSchedulerConfig) -> void:
 	config = p_config
 	if _walk != null:

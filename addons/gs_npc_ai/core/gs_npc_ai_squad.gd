@@ -46,16 +46,18 @@ func _init(p_name: StringName = &"") -> void:
 	_native.log_with(_log_token)  # perf-lint: allow dynamic_call one native call
 
 
+# hot-script: hook factory for the native object, once per squad
 static func _make() -> RefCounted:
 	return GSNativeHooks.make(NATIVE, "NPC squads share nothing")
 
 
 ## Called by the native side as a token is granted or released. Must not call back into the squad.
+# hot-script: hook the native side calls this on a token event, only to log it
 func _log_token(granted: bool, about: StringName, held: int) -> void:
 	if granted:
-		GSLog.debug(CHANNEL, "attack token granted", {"squad": String(squad_name), "target": String(about), "held": held})
+		GSLog.debug(CHANNEL, "attack token granted: squad " + String(squad_name) + ", target " + String(about) + ", held " + str(held))
 	else:
-		GSLog.debug(CHANNEL, "attack token released", {"squad": String(squad_name), "reason": String(about), "held": held})
+		GSLog.debug(CHANNEL, "attack token released: squad " + String(squad_name) + ", reason " + String(about) + ", held " + str(held))
 
 
 func join(member: Object) -> void:
@@ -209,6 +211,7 @@ func sweep(now: float) -> void:
 
 
 ## How many members sit out before they may take a token again.
+# native-twin: GSSimNpcAiSquad.cooldowns
 func cooldown_count() -> int:
 	return _native.cooldowns()  # perf-lint: allow dynamic_call one native call
 
