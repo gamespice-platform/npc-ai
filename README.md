@@ -4,6 +4,12 @@ How NPCs make decisions in a Godot 4 game. It is the decision half of [GameSpice
 
 > gs-npc-ai is a [GameSpice](https://gamespice.net) addon, MIT licensed and built with Claude Code. Its headless suite starts at `examples/npc_ai_selftest.tscn`. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, and the games with computer-controlled players run their decisions on it.
 
+## In game
+
+A horde in [Zombie Zone](https://github.com/zees-games/game-zombie-zone), whose NPC decisions run on this addon.
+
+![A zombie horde in Zombie Zone](https://raw.githubusercontent.com/zees-games/game-zombie-zone/main/docs/screenshots/horde.png)
+
 ## Install / Getting started
 
 Copy `addons/gs_npc_ai/`, `addons/gs_npc/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable them under **Project > Project Settings > Plugins**. Only the brain class touches gs-npc.
