@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Character, skill, and memory
 
 ## Why a tree alone is not an NPC

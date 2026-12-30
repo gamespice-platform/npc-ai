@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # History
 
 Bugs worth recognising if they come back. Every one parsed cleanly; most errored nowhere. The rule each left is in [decisions.md](decisions.md), [character.md](character.md) or [tactics.md](tactics.md).

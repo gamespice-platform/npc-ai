@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Deciding: the tree, the machine, memory and steering
 
 ## Why it is a separate addon

@@ -125,6 +125,13 @@ The suite exits non-zero on failure. Other suites live in `examples/`. `tools/tr
 ## Documentation
 
 - [`docs/history.md`](docs/history.md): History.
+- [`docs/avoidance.md`](docs/avoidance.md): The opt-in local avoidance: RVO through the navigation server or an own velocity-obstacle pass, the capability probe, tier-aware cost, what was...
+- [`docs/character.md`](docs/character.md): GSNpcAiCharacter, the reaction clock, reproducible randomness and per-NPC seeds, GSNpcAiSkill and its cvars, alertness and memory, search() and...
+- [`docs/decisions.md`](docs/decisions.md): Why a separate addon, the RUNNING rule and abort(), reactive selectors and sequences, the state machine, the decorators, the blackboard, steering,...
+- [`docs/navigation-annotations.md`](docs/navigation-annotations.md): What a map means to a body walking it, found from any map: drop, jump-up and gap links, hiding spots and cover, chokepoints, which floors count,...
+- [`docs/scheduler.md`](docs/scheduler.md): The opt-in level-of-detail scheduler: tiers, budget, staggered phases, cached line-of-sight and path queries, measured cost.
+- [`docs/tactics.md`](docs/tactics.md): Conditions, memory, sounds, squads, cover and turning; shooting gates and aim; roles; the heatmap and its keeper.
+- [`docs/utility.md`](docs/utility.md): An opt-in layer that scores candidate actions from response curves and picks one, beside the tree and machine rather than replacing them.
 
 ## Used by
 

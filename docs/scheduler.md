@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The level-of-detail scheduler
 
 `GSNpcAiScheduler` decides which brains think this frame and how long they may take, so a thousand NPCs cost what the ones a player can notice cost. It is opt-in: with no scheduler registered, or one whose config says `enabled: false` (the default), every brain thinks every tick exactly as before.

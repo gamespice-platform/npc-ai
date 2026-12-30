@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Utility scoring and personalities
 
 An opt-in layer that scores candidate actions from response curves and picks one, beside the tree and machine rather than replacing them. Off by default: `GSNpcAiUtilityConfig.enabled` is false, and `GSNpcAiBrain.use_utility()` returns null and leaves the brain as it was.

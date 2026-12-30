@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # GameSpice NPC AI docs
 
 The reasoning behind how an NPC decides, one subject per file. [CLAUDE.md](../CLAUDE.md) has the short rules; these say why.

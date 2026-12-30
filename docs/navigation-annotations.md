@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Navigation annotations
 
 What a map means to somebody walking it, worked out from any map with nobody authoring anything: where a body can drop, jump up or jump across that the navigation mesh does not join, where it can stand out of sight or behind something, and the narrow places most routes go through. One layer, made once per map and cached, that every game's bots and NPCs read.

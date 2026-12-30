@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The tactical layer: squads, sound, shooting, and the map
 
 ## Against the tactical shooters' NPCs
