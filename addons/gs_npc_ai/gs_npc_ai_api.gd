@@ -14,5 +14,7 @@ extends RefCounted
 # 9: GSNpcAiTreeWalker (GSNpcAiBrain.tree walked by gs-sim GSSimNpcAiTree; no script version).
 # 10: GSNpcAiScheduler.native, its walk over the brains in gs-sim GSSimNpcAiSched.
 # 11: GSNpcAiTactics.ring_place (GSNpcAiBrain.surround's place in the ring, gs-sim GSSimNpcAiRing).
-const LEVEL := 11
+
+# 12: GSNpcAiSquads.prune and GSNpcAiHeatKeeper.tick run in gs-sim (needs its API 390).
+const LEVEL := 12
 const OLDEST := 1

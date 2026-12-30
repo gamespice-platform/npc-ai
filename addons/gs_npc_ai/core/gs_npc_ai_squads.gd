@@ -41,15 +41,9 @@ func find(squad_name: StringName) -> GSNpcAiSquad:
 
 
 ## Drops squads nobody is in. A squad name per wave is a name per wave for ever otherwise.
+# native-twin: GSSimNpcAiSquad.prune
 func prune() -> int:
-	var dropped := 0
-
-	for key in _squads.keys():
-		if (_squads[key] as GSNpcAiSquad).is_empty():
-			_squads.erase(key)
-			dropped += 1
-
-	return dropped
+	return ClassDB.class_call_static(&"GSSimNpcAiSquad", &"prune", _squads) if ClassDB.class_exists(&"GSSimNpcAiSquad") else 0
 
 
 func names() -> PackedStringArray:

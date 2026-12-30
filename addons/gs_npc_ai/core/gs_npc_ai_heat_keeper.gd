@@ -35,26 +35,11 @@ func _init(p_directory: String = "user://npc_heat", p_game_id: String = "game") 
 	game_id = p_game_id
 
 
-## One tick: swap maps if [param p_map_id] changed, sample [param positions] on the
-## interval, save on the interval. Attaches the heat map to [param director] whenever it
-## changes, so the brains it spawns find the right one.
-func tick(
-	delta: float, p_map_id: StringName, positions: Array, now: float, director: Node = null
-) -> void:
-	if p_map_id != map_id:
-		adopt(p_map_id, now, director)
-
-	_since_sample += delta
-	_since_save += delta
-
-	if _since_sample >= sample_every:
-		_since_sample = 0.0
-
-		heatmap.record_all(GSNpcAiHeatmap.TRAFFIC, PackedVector3Array(positions), now)
-
-	if persist and _since_save >= save_every:
-		_since_save = 0.0
-		save(now)
+## One tick: swap maps if [param p_map_id] changed (attaching the new heat map to [param director]), sample
+## [param positions] and save, each on its interval. gs-sim's ticks run it without coming here; nothing is learned without it.
+# native-twin: GSSimNpcHeat.keep
+func tick(delta: float, p_map_id: StringName, positions: Array, now: float, director: Node = null) -> void:
+	if ClassDB.class_exists(&"GSSimNpcHeat"): ClassDB.class_call_static(&"GSSimNpcHeat", &"keep", self, delta, p_map_id, positions, now, director)
 
 
 ## Saves the current map's heat and loads [param p_map_id]'s.
