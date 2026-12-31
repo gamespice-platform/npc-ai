@@ -47,9 +47,7 @@ static func make(
 
 ## Advances the clock. Called once per tick, before the tree runs.
 func advance(p_delta: float) -> void:
-	delta = p_delta
-	now += p_delta
-	tick_index += 1
+	GSNpcAiNative.think.advance(self, p_delta)
 
 
 func put(key: StringName, value: Variant, lifetime: float = 0.0) -> void:

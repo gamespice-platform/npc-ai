@@ -51,7 +51,6 @@ addons/gs_npc_ai/core/gs_npc_ai_conditions.gd::has::hot_gdscript	1
 addons/gs_npc_ai/core/gs_npc_ai_conditions.gd::has_all::hot_gdscript	1
 addons/gs_npc_ai/core/gs_npc_ai_conditions.gd::names::hot_gdscript	5
 addons/gs_npc_ai/core/gs_npc_ai_conditions.gd::set_flag::hot_gdscript	1
-addons/gs_npc_ai/core/gs_npc_ai_context.gd::advance::hot_gdscript	3
 addons/gs_npc_ai/core/gs_npc_ai_context.gd::get_value::hot_gdscript	1
 addons/gs_npc_ai/core/gs_npc_ai_context.gd::has_condition::hot_gdscript	1
 addons/gs_npc_ai/core/gs_npc_ai_context.gd::has_reacted::hot_gdscript	1

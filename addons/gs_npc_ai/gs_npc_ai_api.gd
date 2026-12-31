@@ -16,5 +16,6 @@ extends RefCounted
 # 11: GSNpcAiTactics.ring_place (GSNpcAiBrain.surround's place in the ring, gs-sim GSSimNpcAiRing).
 
 # 12: GSNpcAiSquads.prune and GSNpcAiHeatKeeper.tick run in gs-sim (needs its API 390).
-const LEVEL := 12
+# 13: GSNpcAiCrowd fills and asks its grid in gs-sim, and GSNpcAiContext.advance runs there (needs its API 417).
+const LEVEL := 13
 const OLDEST := 1

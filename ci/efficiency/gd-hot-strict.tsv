@@ -21,5 +21,3 @@ addons/gs_npc_ai/annotate/gs_npc_ai_nav_annotator_state.gd::_ray::unported_gdscr
 addons/gs_npc_ai/annotate/gs_npc_ai_nav_annotator_state.gd::_union::unported_gdscript	4
 addons/gs_npc_ai/core/gs_npc_ai_character.gd::normal::unported_gdscript	4
 addons/gs_npc_ai/core/gs_npc_ai_character.gd::with_seed::unported_gdscript	3
-addons/gs_npc_ai/steer/gs_npc_ai_crowd.gd::_refresh::unported_gdscript	16
-addons/gs_npc_ai/steer/gs_npc_ai_crowd.gd::spaced_direction::unported_gdscript	4

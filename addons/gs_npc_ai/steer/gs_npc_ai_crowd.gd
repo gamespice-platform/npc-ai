@@ -2,14 +2,10 @@ class_name GSNpcAiCrowd
 extends RefCounted
 
 ## Every live NPC of one director this tick in one spatial hash, so [method GSNpcAiBrain.separation] reads a few cells, not all N per NPC.
-## Filled at the first ask after the director's [code]now()[/code] moves, from [code]all_npcs()[/code]; on the director as metadata like [GSNpcAiSounds].
+## Filled at the first ask after the director's [code]now()[/code] moves, from [code]all_npcs()[/code], by gs-sim; on the director as metadata like [GSNpcAiSounds].
 ## The grid is gs-sim's [code]GSSimCrowdGrid[/code]; without GameSpice Sim nobody pushes anybody.
 
 const META := &"gs_npc_ai_crowd"
-const NATIVE_CLASS := &"GSSimCrowdGrid"
-
-## Cell size, metres. Two spacings of the widest crowd that asks, so a query reads at most nine cells.
-const CELL := 4.0
 
 ## The [code]GSSimCrowdGrid[/code] of this tick; null without GameSpice Sim.
 var grid: Variant = null
@@ -39,38 +35,11 @@ static func of(director: Node) -> GSNpcAiCrowd:
 ## as GameSpice Sim's [code]GSSimNpcSteer.separate[/code] over everybody within two spacings. Refills first when the
 ## director has ticked since.
 func separation(id: int, here: Vector3, spacing: float, right: Vector3) -> Vector3:
-	_refresh()
-	if grid == null:
-		return Vector3.ZERO
-	return grid.separation_of(id, here, spacing, spacing * 2.0, right)
+	return GSNpcAiNative.motion.crowd_separation(self, id, here, spacing, right)
 
 
 ## [method GSNpcAiBrain._spaced_direction] in one native call: seek from [param here] to [param goal] plus
 ## 0.6 of [method separation], flat and unit. [constant Vector3.INF] without a grid or when [param id]
 ## is not in this tick's crowd, so the caller blends it itself.
 func spaced_direction(id: int, here: Vector3, goal: Vector3, spacing: float, forward: Vector3) -> Vector3:
-	_refresh()
-	if grid == null:
-		return Vector3.INF
-	return grid.spaced_direction(id, here, goal, spacing, forward)
-
-
-func _refresh() -> void:
-	if _timed:
-		var now: float = _director.call(&"now")
-		if now == _stamp and grid != null:
-			return
-		_stamp = now
-	else:
-		var frame := Engine.get_physics_frames()
-		if frame == _frame and grid != null:
-			return
-		_frame = frame
-
-	if grid == null:
-		if not ClassDB.class_exists(NATIVE_CLASS):
-			return
-		grid = ClassDB.instantiate(NATIVE_CLASS)
-		grid.setup(CELL)
-
-	grid.fill_npcs(_director.call(&"all_npcs"))  # perf-lint: allow dynamic_call one call a tick for the whole crowd
+	return GSNpcAiNative.motion.crowd_spaced(self, id, here, goal, spacing, forward)
