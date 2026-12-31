@@ -139,113 +139,12 @@ func _step_edges() -> void:
 
 
 func _step_border() -> void:
-	var end := mini(_cursor + slice, _samples.size())
-	for i in range(_cursor, end):
-		var sample: Array = _samples[i]
-		_classify(sample[0], sample[1], int(sample[2]))
-		if _out_of_time():
-			end = i + 1
-			break
-	_cursor = end
-	if _cursor >= _samples.size():
-		_next_phase()
+	GSSimNpcAiAnnotator.border(self)
 
 
-## One outline sample: beside a wall (a spot candidate) or a ledge (a drop, a jump up or a gap).
-func _classify(p: Vector3, n: Vector3, polygon: int) -> void:
-	var knee := Vector3(0.0, minf(0.5, stand_height * 0.3), 0.0)
-	var probe := agent_radius + 0.45
-	if _ray(p + knee, p + knee + n * probe).size() > 0:
-		_wall_samples.append([p, n, polygon])
-		return
-
-	# A ledge, unless the floor just past it is at about this height: a lip the bake left out
-	# or a rounded corner, where there is neither a link nor anything to hide against.
-	var past := p + n * (agent_radius + 0.3)
-	var hit := _ray(past + Vector3.UP * 0.3, past + Vector3.DOWN * (drop_max + 0.3))
-	if not hit.is_empty() and p.y - (hit["position"] as Vector3).y <= climb + 0.25:
-		return
-	# A floor at about this height a jump away comes first (a gap is a better way over than
-	# down and back up), then what is under the air just past the edge.
-	_try_gap(p, n)
-	if hit.is_empty():
-		return
-	var land := _landing(hit["position"], n)
-	if is_nan(land.x):
-		return
-	# Measured between the two floors of the mesh, which both sit the same way above what
-	# they were baked from.
-	var depth := p.y - land.y
-	if depth <= climb + 0.1:
-		return
-	_offer_link(p, land, GSNpcAiNavAnnotations.LINK_DROP, 1.0 + depth * 0.15)
-	if depth <= jump_up:
-		_offer_link(land, p, GSNpcAiNavAnnotations.LINK_JUMP_UP, 1.5 + depth)
-
-
-## The point on the mesh nearest below [param ground] going on along [param n], or NAN.
-func _landing(ground: Vector3, n: Vector3) -> Vector3:
-	for k in [0.0, agent_radius + 0.15, agent_radius * 2.0 + 0.3]:
-		var at := ground + n * float(k)
-		if _poly_under(at + Vector3.UP * 0.2, 0.5) >= 0:
-			return Vector3(at.x, _last_height, at.z)
-	return Vector3(NAN, NAN, NAN)
-
-
-## A landing at about the height of [param p], further out along [param n] than a step and
-## no further than [member gap_max], with a clear line for the jump; linked when found.
-func _try_gap(p: Vector3, n: Vector3) -> void:
-	if gap_max <= 0.0:
-		return
-	var lift := Vector3.UP * minf(stand_height * 0.5, 0.9)
-	var dist := agent_radius + 0.6
-	while dist <= gap_max + agent_radius:
-		var t := p + n * dist
-		# Only near-level landings: a floor far below is a drop, and found as one.
-		var hit := _ray(t + Vector3.UP * (jump_up * 0.6 + 0.3), t + Vector3.DOWN * 1.0)
-		if not hit.is_empty():
-			var land := _landing(hit["position"], n)
-			if not is_nan(land.x) and _ray(p + lift, land + lift).is_empty():
-				_offer_link(p, land, GSNpcAiNavAnnotations.LINK_JUMP_GAP, 1.5 + dist * 0.3)
-				return
-			# Something at this height that is not a landing (a wall top, a rail): no gap.
-			if is_nan(land.x):
-				return
-		dist += 0.5
-
-
-## Adds a link unless one like it is near both its ends or [method _keep_link] says a walk
-## already covers it.
-func _offer_link(from: Vector3, to: Vector3, kind: int, cost: float) -> void:
-	if _has_link_near(from, to, kind):
-		return
-	if not _keep_link(from, to, kind):
-		return
-	annotations.links.append({"from": from, "to": to, "kind": kind, "cost": cost})
-
-
-## Whether a link from [param from] to [param to] is worth having: false when walking there
-## on the mesh is not much longer (within half again its length and three metres). Override
-## for a game that wants every edge linked, or none of a kind.
+## A game may override this to keep every link or to reject one kind.
 func _keep_link(from: Vector3, to: Vector3, _kind: int) -> bool:
-	var a := _poly_under(from + Vector3.UP * 0.2, 0.6)
-	var b := _poly_under(to + Vector3.UP * 0.2, 0.6)
-	if a < 0 or b < 0 or a == b:
-		return a != b
-	if _find(a) != _find(b):
-		return true
-	var walk := _walk_length(a, b)
-	return walk > from.distance_to(to) * 1.5 + 3.0
-
-
-func _walk_length(a: int, b: int) -> float:
-	var ids := _graph.get_id_path(a, b)
-	if ids.size() < 2:
-		return INF
-	var total := 0.0
-	for i in range(1, ids.size()):
-		total += _centres[ids[i - 1]].distance_to(_centres[ids[i]])
-	return total
+	return GSSimNpcAiAnnotator.keep_link(self, from, to)
 
 
 func _step_watchers() -> void:
@@ -298,58 +197,9 @@ func _step_watchers() -> void:
 
 
 func _step_spots() -> void:
-	var end := mini(_cursor + maxi(1, slice / 4), _wall_samples.size())
-	var head := Vector3(0.0, crouch_height * 0.85, 0.0)
-	var low := Vector3(0.0, crouch_height * 0.6, 0.0)
-	var high := Vector3(0.0, stand_height * 0.72, 0.0)
-	for i in range(_cursor, end):
-		var sample: Array = _wall_samples[i]
-		var at: Vector3 = sample[0]
-		# Heights from the floor itself: the mesh floats up to a cell above what it was baked
-		# from, and a crouched head over a waist-high wall is a matter of centimetres.
-		var ground := _ray(at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.6)
-		if not ground.is_empty():
-			at.y = (ground["position"] as Vector3).y
-		var target := at + head
-		var near := 0
-		var seen := 0
-		for eye in _watchers:
-			var d := eye.distance_to(target)
-			if d > reach or d < 1.0:
-				continue
-			near += 1
-			if _clear(eye, target):
-				seen += 1
-		var blocked := 0
-		for k in range(16):
-			var a := float(k) * TAU / 16.0
-			if _ray(target, target + Vector3(cos(a), 0.0, sin(a)) * 2.0).size() > 0:
-				blocked += 1
-		var low_mask := 0
-		var high_mask := 0
-		for k in range(GSNpcAiNavAnnotations.COVER_DIRECTIONS):
-			var dir := GSNpcAiNavAnnotations.direction(k)
-			if _ray(at + low, at + low + dir * (agent_radius + 0.9)).size() > 0:
-				low_mask |= 1 << k
-			if _ray(at + high, at + high + dir * (agent_radius + 0.9)).size() > 0:
-				high_mask |= 1 << k
-		annotations.spots.append({
-			# On the mesh, as every other point here; the normal away from the wall.
-			"at": sample[0], "normal": -(sample[1] as Vector3),
-			# Nobody within reach: as hidden as it is unvisited, so counted as seen by half.
-			"exposure": float(seen) / float(near) if near > 0 else 0.5,
-			"seen_by": seen, "enclosure": float(blocked) / 16.0, "low": low_mask, "high": high_mask,
-		})
-		if _out_of_time():
-			end = i + 1
-			break
-	_cursor = end
-	if _cursor >= _wall_samples.size():
-		_next_phase()
+	GSSimNpcAiAnnotator.spots(self)
 
 
-## How good a hiding spot [param spot] is; higher is better. Out of sight first, then tucked
-## in. Override for a game that hides differently (in the open among props, high up).
 func _hide_score(spot: Dictionary) -> float:
 	return (1.0 - float(spot["exposure"])) * 2.0 + float(spot["enclosure"]) * 1.5
 
