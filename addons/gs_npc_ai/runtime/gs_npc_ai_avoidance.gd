@@ -62,12 +62,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_child(GSSimNpcAiClock.avoidance(self))
 	GSLog.info(CHANNEL, "npc ai avoidance placed", {"enabled": config.enabled, "backend": String(backend())})
-
-
-func _physics_process(delta: float) -> void:
-	if auto_advance:
-		advance(delta)
 
 
 func _exit_tree() -> void:

@@ -66,14 +66,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_child(GSSimNpcAiClock.scheduler(self))
 	GSLog.info(CHANNEL, "npc ai scheduler placed", {
 		"enabled": config.enabled, "budget_ms": config.budget_ms,
 	})
-
-
-func _physics_process(delta: float) -> void:
-	if auto_advance:
-		advance(delta)
 
 
 ## The scheduler registered under [constant SERVICE], or null.
