@@ -85,49 +85,11 @@ func _step() -> bool:
 ## The last phase, in pieces: hashing the mesh for the key (the dearest, it is every polygon),
 ## then counting the links that join islands. [method _complete] only assembles.
 func _step_finish() -> void:
-	if _finish_stage == 0:
-		if _cursor == 0:
-			_key_ctx = _key_begin(_mesh)
-		var end := mini(_cursor + slice * 40, _mesh.get_polygon_count())
-		_key_polygons(_key_ctx, _mesh, _cursor, end)
-		_cursor = end
-		if _cursor >= _mesh.get_polygon_count():
-			_finish_stage = 1
-			_cursor = 0
-			annotations.links.append_array(_declared)
-		return
-	var end := mini(_cursor + maxi(1, slice / 2), annotations.links.size())
-	for k in range(_cursor, end):
-		var link := annotations.links[k]
-		var a := _poly_under(link["from"], 1.0)
-		var b := _poly_under(link["to"], 1.0)
-		if a >= 0 and b >= 0 and _find(a) != _find(b):
-			_joining += 1
-		if _out_of_time():
-			end = k + 1
-			break
-	_cursor = end
-	if _cursor >= annotations.links.size():
-		_next_phase()
+	GSSimNpcAiAnnotator.finish_slice(self)
 
 
 func _complete() -> void:
-	annotations.key = _key_end(_key_ctx, settings())
-	_key_ctx = null
-	var ms := (Time.get_ticks_usec() - _started_us) / 1000.0
-	var joining := _joining
-	annotations.stats = {
-		"ms": snappedf(ms, 0.1), "phases_ms": _phase_us,
-		"slowest_slice_ms": snappedf(_slowest_ms, 0.1), "slowest_slice_phase": _slowest_phase, "polygons": _mesh.get_polygon_count(),
-		"outline": _border.size(), "samples": _samples.size(), "wall_samples": _wall_samples.size(),
-		"islands": _island_count(), "islands_kept": _kept.size(), "links_joining_islands": joining, "routes": _routes_done,
-		"rays": _rays,
-	}
-	GSLog.info(CHANNEL, "annotated a map", {
-		"links": annotations.link_counts(), "spots": annotations.spots.size(), "hiding": annotations.hiding.size(),
-		"chokepoints": annotations.chokepoints.size(), "ms": snappedf(ms, 0.1), "key": annotations.key.left(12),
-	})
-	_finish(GSResult.success(annotations))
+	GSSimNpcAiAnnotator.complete(self)
 
 
 func _step_polygons() -> void:
