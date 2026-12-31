@@ -56,36 +56,7 @@ func apply(base: GSNpcAiCharacter) -> GSNpcAiCharacter:
 	if base == null:
 		return null
 
-	var out: GSNpcAiCharacter = base.duplicate(true)
-	var t := clampf(absf(skill), 0.0, 1.0)
-
-	if t > 0.0:
-		var improving := skill > 0.0
-		var toward := GSNpcAiCharacter.nightmare() if improving else GSNpcAiCharacter.easy()
-
-		out.reaction_time = _shift(base.reaction_time, toward.reaction_time, t, improving, false)
-		out.alertness = _shift(base.alertness, toward.alertness, t, improving, true)
-		out.memory_time = _shift(base.memory_time, toward.memory_time, t, improving, true)
-		out.aim_accuracy = _shift(base.aim_accuracy, toward.aim_accuracy, t, improving, true)
-		out.aim_skill = _shift(base.aim_skill, toward.aim_skill, t, improving, true)
-		out.view_turn_deg = _shift(base.view_turn_deg, toward.view_turn_deg, t, improving, true)
-		out.view_factor = _shift(base.view_factor, toward.view_factor, t, improving, true)
-		out.fire_throttle = _shift(base.fire_throttle, toward.fire_throttle, t, improving, true)
-		out.tactics = _shift(base.tactics, toward.tactics, t, improving, true)
-
-	# A character authored with no reaction time is a scripted NPC — a cutscene, a turret
-	# that is meant to be instant — and the floor would turn it into one that hesitates.
-	if base.reaction_time > 0.0:
-		out.reaction_time = maxf(out.reaction_time * reaction_scale, reaction_min)
-
-	out.reaction_jitter = base.reaction_jitter * humanise
-	out.overshoot = clampf(base.overshoot * humanise, 0.0, 1.0)
-	out.track_lag = clampf(base.track_lag * humanise, 0.0, 0.5)
-	out.strafe_jitter = clampf(base.strafe_jitter * humanise, 0.0, 1.0)
-	out.glance = clampf(base.glance * humanise, 0.0, 1.0)
-	out.hesitate = clampf(base.hesitate * humanise, 0.0, 2.0)
-	out.hurt_delay = clampf(base.hurt_delay * humanise, 0.0, 1.0)
-	return out
+	return GSSimNpcAiCharacter.apply_skill(self, base)
 
 
 ## [param value] moved toward [param target] by [param t], but only if that is the way asked.

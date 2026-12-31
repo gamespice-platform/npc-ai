@@ -126,34 +126,9 @@ func has_reacted() -> bool:
 ## The character in force, worked out again only when something changed: the game assigned a different one, the server's [member skill] moved, or a skill was attached to the director after spawn.
 ## Each costs one comparison a tick when nothing did.
 func _refresh_character() -> void:
-	if skill == null and director != null:
-		skill = GSNpcAiSkill.of(director)
-
-	if character != _applied:
-		# The game assigned one, at ready or since. It is the new authored character.
-		base_character = _seeded(character)
-		_skill_revision = -1
-
-	var revision := skill.revision if skill != null else 0
-
-	if _skill_revision == revision and character == _applied:
-		return
-
-	_skill_revision = revision
-	character = skill.apply(base_character) if skill != null else base_character
-	_applied = character
-
-	if context != null:
-		context.character = character
-
-	# Alertness is how far THIS one sees, and GameSpice NPC's senses are what look. Until this
-	# line nothing read the field at all: every character's alertness was decoration.
-	if npc != null:
-		npc.sight_scale = character.alertness if character != null else 1.0
+	GSSimNpcAiCharacter.refresh_brain(self)
 
 
-## [param from] with this NPC's own seed, unless the game already gave it one.
-## A character still carrying the preset's seed is one of twenty identical shooters, and the symptom is a volley rather than a fight.
 func _seeded(from: GSNpcAiCharacter) -> GSNpcAiCharacter:
 	if from == null:
 		return null

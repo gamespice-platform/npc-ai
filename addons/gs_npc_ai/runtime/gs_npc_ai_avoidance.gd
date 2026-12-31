@@ -126,16 +126,7 @@ func agent_count() -> int:
 
 ## Per-tick upkeep in gs-sim: reads where every source stands, takes the velocities, forgets the agents not steered lately and loads the grid.
 func advance(delta: float) -> void:
-	if not config.enabled:
-		return
-	var t0 := Time.get_ticks_usec()
-	tick += 1
-	backend()
-	if _setup_native():
-		_native.settings(config.horizon, config.max_neighbours, config.neighbour_range, config.max_scan,
-				config.min_forward, config.cell_size, config.max_tier, config.calm_interval)
-		_native.advance(tick, delta, config.forget_ticks)
-	used_us = Time.get_ticks_usec() - t0
+	GSSimNpcAiAvoid.step_frame(self, delta)
 
 
 ## The velocity [param key]'s NPC should use instead of [param want]; [param source] has [code]position()[/code], [param tier] is its scheduler tier.
