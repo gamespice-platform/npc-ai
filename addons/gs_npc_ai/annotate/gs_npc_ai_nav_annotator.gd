@@ -131,104 +131,11 @@ func _complete() -> void:
 
 
 func _step_polygons() -> void:
-	if _cursor == 0:
-		_vertices = _mesh.get_vertices()
-		_island_parent.resize(_mesh.get_polygon_count())
-	var end := mini(_cursor + slice * 8, _mesh.get_polygon_count())
-	for i in range(_cursor, end):
-		_island_parent[i] = i
-		var polygon := _mesh.get_polygon(i)
-		var centre := Vector3.ZERO
-		for v in polygon:
-			centre += _vertices[v]
-		centre /= float(maxi(polygon.size(), 1))
-		_centres.append(centre)
-		_graph.add_point(i, centre)
-		for k in range(1, polygon.size() - 1):
-			_add_triangle(_vertices[polygon[0]], _vertices[polygon[k]], _vertices[polygon[k + 1]], i)
-		for k in range(polygon.size()):
-			var a := polygon[k]
-			var b := polygon[(k + 1) % polygon.size()]
-			var key := _edge_key(_vertices[a], _vertices[b])
-			if _edges.has(key):
-				var other: Array = _edges[key]
-				other.append(i)
-			else:
-				_edges[key] = [i, a, b]
-	_cursor = end
-	if _cursor >= _mesh.get_polygon_count():
-		_edge_keys = _edges.keys()
-		_next_phase()
-
-
-func _add_triangle(a: Vector3, b: Vector3, c: Vector3, polygon: int) -> void:
-	var index := _tris.size()
-	_tris.append([a, b, c, polygon])
-	_cache_triangle(a, b, c, polygon)
-	_total_area += (b - a).cross(c - a).length() * 0.5
-	_tri_area.append(_total_area)
-	var lo := Vector2(minf(a.x, minf(b.x, c.x)), minf(a.z, minf(b.z, c.z)))
-	var hi := Vector2(maxf(a.x, maxf(b.x, c.x)), maxf(a.z, maxf(b.z, c.z)))
-	for cx in range(floori(lo.x / GRID), floori(hi.x / GRID) + 1):
-		for cz in range(floori(lo.y / GRID), floori(hi.y / GRID) + 1):
-			var cell := Vector2i(cx, cz)
-			if not _tri_grid.has(cell):
-				_tri_grid[cell] = PackedInt32Array()
-			var bucket: PackedInt32Array = _tri_grid[cell]
-			bucket.append(index)
-			# A packed array in a dictionary is a copy when read out; write it back.
-			_tri_grid[cell] = bucket
+	GSSimNpcAiAnnotator.polygons(self)
 
 
 func _step_edges() -> void:
-	var end := mini(_cursor + slice * 8, _edge_keys.size())
-	for i in range(_cursor, end):
-		var entry: Array = _edges[_edge_keys[i]]
-		var a: Vector3 = _vertices[entry[1]]
-		var b: Vector3 = _vertices[entry[2]]
-		if entry.size() == 3:
-			_add_border(a, b, int(entry[0]))
-			continue
-		# Shared: a portal. Joined both ways in the route graph.
-		var p := int(entry[0])
-		var q := int(entry[3])
-		if p == q:
-			continue
-		if not _graph.are_points_connected(p, q):
-			_graph.connect_points(p, q, true)
-		_union(p, q)
-		_portals[Vector2i(mini(p, q), maxi(p, q))] = (a + b) * 0.5
-	_cursor = end
-	if _cursor >= _edge_keys.size():
-		_next_phase()
-
-
-func _add_border(a: Vector3, b: Vector3, polygon: int) -> void:
-	var index := _border.size()
-	_border.append([a, b])
-	var lo := Vector2(minf(a.x, b.x), minf(a.z, b.z))
-	var hi := Vector2(maxf(a.x, b.x), maxf(a.z, b.z))
-	for cx in range(floori(lo.x / GRID), floori(hi.x / GRID) + 1):
-		for cz in range(floori(lo.y / GRID), floori(hi.y / GRID) + 1):
-			var cell := Vector2i(cx, cz)
-			var bucket: PackedInt32Array = _border_grid.get(cell, PackedInt32Array())
-			bucket.append(index)
-			_border_grid[cell] = bucket
-	# Samples along it, each with the normal pointing out of its polygon.
-	var along := b - a
-	along.y = 0.0
-	var length := along.length()
-	if length < 0.05:
-		return
-	var normal := Vector3(along.z, 0.0, -along.x) / length
-	var mid := (a + b) * 0.5
-	var inward := _centres[polygon] - mid
-	if normal.dot(Vector3(inward.x, 0.0, inward.z)) > 0.0:
-		normal = -normal
-	var count := maxi(1, roundi(length / sample_spacing))
-	for k in range(count):
-		var t := (float(k) + 0.5) / float(count)
-		_samples.append([a.lerp(b, t), normal, polygon])
+	GSSimNpcAiAnnotator.edges(self)
 
 
 func _step_border() -> void:
