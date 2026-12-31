@@ -654,6 +654,21 @@ func _check_link_index(mesh: NavigationMesh, level: Node3D) -> void:
 	_check(not twin._has_link_near(Vector3(1.012, 0.0, 0.0), Vector3(5.0, 0.0, 0.5), 0), "and forgets links once the list is replaced")
 
 
+## One more triangle in `job`'s list, its cache and every cell its box touches.
+func _add_triangle(job: GSNpcAiNavAnnotator, a: Vector3, b: Vector3, c: Vector3, polygon: int) -> void:
+	var index := job._tris.size()
+	job._tris.append([a, b, c, polygon])
+	job._cache_triangle(a, b, c, polygon)
+	var low := a.min(b).min(c)
+	var high := a.max(b).max(c)
+	for x in range(floori(low.x / job.GRID), floori(high.x / job.GRID) + 1):
+		for z in range(floori(low.z / job.GRID), floori(high.z / job.GRID) + 1):
+			var cell := Vector2i(x, z)
+			var bucket: PackedInt32Array = job._tri_grid.get(cell, PackedInt32Array())
+			bucket.append(index)
+			job._tri_grid[cell] = bucket
+
+
 func _check_cached_triangles(mesh: NavigationMesh, level: Node3D, plain: GSNpcAiNavAnnotator) -> void:
 	# The cached triangle test answers as the plain one, at the corners and just past the edges
 	# of the level's triangles, and of a sliver whose box is not trusted.
@@ -662,8 +677,8 @@ func _check_cached_triangles(mesh: NavigationMesh, level: Node3D, plain: GSNpcAi
 	var offsets: Array[Vector3] = [Vector3.ZERO, Vector3(0.0005, 0.0, 0.0), Vector3(-0.0005, 0.0, 0.0), Vector3(0.0, 0.0, 0.0005),
 		Vector3(0.0, 0.0, -0.0005), Vector3(0.03, 0.2, -0.03), Vector3(-0.3, -0.2, 0.3), Vector3(0.7, 0.4, 0.0)]
 	var sliver := _annotator(mesh, level)
-	sliver._add_triangle(Vector3(0.0, 0.0, 0.0), Vector3(10.0, 1.0, 0.05), Vector3(10.0, 0.0, 0.0), 7)
-	sliver._add_triangle(Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.9), Vector3(1.9, 0.5, 0.0), 8)
+	_add_triangle(sliver, Vector3(0.0, 0.0, 0.0), Vector3(10.0, 1.0, 0.05), Vector3(10.0, 0.0, 0.0), 7)
+	_add_triangle(sliver, Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.9), Vector3(1.9, 0.5, 0.0), 8)
 	for job_tris: GSNpcAiNavAnnotator in [plain, sliver]:
 		# Every triangle of a small level; an even spread of a few hundred of a large one.
 		var stride := maxi(1, job_tris._tris.size() / 400)
