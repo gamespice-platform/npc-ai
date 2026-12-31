@@ -93,52 +93,20 @@ func _npc_think(delta: float) -> void:
 ## Being hurt is information, and it arrives here whatever the subclass does with it.
 ## Overrides `damaged`, not `_npc_damaged`: game brains override the hook without calling `super`, so behaviour there would be lost in the brains that need it.
 func damaged(amount: float, by: StringName) -> void:
-	_hurt_by(by, amount)
-	var sched := _sched()
-	if sched != null:
-		sched.wake(self)
-	super(amount, by)
+	GSSimNpcAiLeaves.damaged(self, amount, by)
 
 
 ## A brain being told its NPC has been abandoned mid-action.
 ## An NPC that dies with a tree node RUNNING must release what it reserved (a door, a queue spot, an animation), or the reservation outlives it.
 func _npc_died(_by: StringName) -> void:
-	if tree != null and tree.is_running:
-		tree.abort(context)
-
-	# Its attack slot is the next NPC's. A squad whose slots belonged to the dead would
-	# stand in a ring round a player for ever.
-	if squad != null:
-		squad.leave(self)
+	GSSimNpcAiLeaves.died(self)
 
 
 ## The context points back at this brain and at the NPC, and this brain holds the
 ## context: a cycle [method GSNpcBrain.unbind] exists to break. The tree and the
 ## machine go too, because a node that cached the context would be a second one.
 func _npc_unbound() -> void:
-	if scheduler != null and is_instance_valid(scheduler):
-		scheduler.unregister(self)
-	scheduler = null
-	_sched_probe = 1 << 30
-
-	if context != null:
-		context.brain = null
-		context.agent = null
-
-	context = null
-	_tree_walker.release()
-	tree = null
-	machine = null
-	blackboard = null
-	skill = null
-	memory = null
-	sounds = null
-	heatmap = null
-
-	if squad != null:
-		squad.leave(self)
-
-	squad = null
+	GSSimNpcAiLeaves.unbound(self)
 
 
 ## Build [member tree] and/or [member machine] here. Called once, on spawn.
