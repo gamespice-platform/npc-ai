@@ -27,9 +27,10 @@ func _find_heatmap() -> GSNpcAiHeatmap:
 
 func _join_scheduler() -> void:
 	scheduler.register(self)
-	if director != null and director.has_signal(&"target_changed") \
-			and not director.is_connected(&"target_changed", scheduler.notice_target):
-		director.connect(&"target_changed", scheduler.notice_target)
+	if director != null and director.has_signal(&"target_changed"):
+		var receiver := Callable(scheduler._walk, &"notice_target") if scheduler._walk != null else scheduler.notice_target
+		if not director.is_connected(&"target_changed", receiver):
+			director.connect(&"target_changed", receiver)
 
 
 ## The live scheduler or null: a freed one is dropped, and one registered after this brain was bound is found within a second.

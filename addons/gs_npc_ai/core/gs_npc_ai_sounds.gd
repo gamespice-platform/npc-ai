@@ -66,21 +66,7 @@ func emit(
 	owner: StringName = &"",
 	extent: float = -1.0
 ) -> int:
-	var sound := Sound.new()
-	sound.id = _next_id
-	sound.kind = kind
-	sound.position = position
-	sound.radius = maxf(radius, 0.0)
-	sound.owner = owner
-	sound.extent = sound.radius if extent < 0.0 else extent
-	sound.made_at = now
-	sound.expires_at = now + maxf(duration, 0.0)
-	_next_id += 1
-
-	if _board != null:
-		_board.add(sound, sound.id, now, sound.expires_at, sound.position, sound.radius, CAPACITY)
-
-	return sound.id
+	return GSSimNpcSounds.emit(self, Sound, kind, position, radius, now, duration, owner, extent)
 
 
 ## Every live sound newer than [param after_id] that a listener at [param at] can hear.
