@@ -34,6 +34,7 @@ static func of(director: Node) -> GSNpcAiCrowd:
 ## The push away from the others within [param spacing] of [param here] for the NPC [param id],
 ## as GameSpice Sim's [code]GSSimNpcSteer.separate[/code] over everybody within two spacings. Refills first when the
 ## director has ticked since.
+# native-twin: GSSimNpcAiMotion.crowd_separation
 func separation(id: int, here: Vector3, spacing: float, right: Vector3) -> Vector3:
 	return GSNpcAiNative.motion.crowd_separation(self, id, here, spacing, right)
 
@@ -41,5 +42,6 @@ func separation(id: int, here: Vector3, spacing: float, right: Vector3) -> Vecto
 ## [method GSNpcAiBrain._spaced_direction] in one native call: seek from [param here] to [param goal] plus
 ## 0.6 of [method separation], flat and unit. [constant Vector3.INF] without a grid or when [param id]
 ## is not in this tick's crowd, so the caller blends it itself.
+# native-twin: GSSimNpcAiMotion.crowd_spaced
 func spaced_direction(id: int, here: Vector3, goal: Vector3, spacing: float, forward: Vector3) -> Vector3:
 	return GSNpcAiNative.motion.crowd_spaced(self, id, here, goal, spacing, forward)

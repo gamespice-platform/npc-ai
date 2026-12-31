@@ -46,6 +46,7 @@ static func make(
 
 
 ## Advances the clock. Called once per tick, before the tree runs.
+# native-twin: GSSimNpcAiThink.advance
 func advance(p_delta: float) -> void:
 	GSNpcAiNative.think.advance(self, p_delta)
 
