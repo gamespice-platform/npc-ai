@@ -17,7 +17,6 @@ addons/gs_npc_ai/fsm/gs_npc_ai_state.gd
 addons/gs_npc_ai/gs_npc_ai_api.gd
 addons/gs_npc_ai/runtime/gs_npc_ai_avoidance.gd
 addons/gs_npc_ai/runtime/gs_npc_ai_brain.gd
-addons/gs_npc_ai/runtime/gs_npc_ai_brain_leaves.gd
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_motion.gd
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_senses.gd
 addons/gs_npc_ai/runtime/gs_npc_ai_brain_state.gd
