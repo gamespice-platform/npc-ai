@@ -47,6 +47,16 @@ enum Op {
 	ROUTE,
 	## Halt.
 	HOLD,
+	## Straight at the target once it has reacted; SUCCESS within the definition's [code]reach[/code]. [member radius] is
+	## how much a wound slows a careful NPC, 0..1.
+	CLOSE_ON,
+	## One [code]_deal_damage(target_id, damage)[/code] of the brain per [code]attack_interval[/code], from up to
+	## [member radius] times the [code]reach[/code]. The brain needs a [code]_last_attack[/code].
+	STRIKE,
+	## Drift toward a point [member radius] metres ahead. The brain needs a [code]_wander_angle[/code].
+	DRIFT,
+	## Walk the hunters' course. The brain needs a [code]_patrol_flow[/code], 0..1.
+	COURSE,
 }
 
 var op: Op = Op.SEES:
