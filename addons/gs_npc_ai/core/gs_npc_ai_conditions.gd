@@ -63,6 +63,7 @@ func begin_tick() -> void:
 	bits = 0
 
 
+# hot-script: hook for scripts; the stock game does not ask it a tick. Per-tick work here: WRITE IT IN RUST.
 func set_flag(mask: int) -> void:
 	bits |= mask
 

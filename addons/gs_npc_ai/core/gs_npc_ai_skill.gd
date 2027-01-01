@@ -97,6 +97,7 @@ func set_humanise(value: float) -> void:
 		changed.emit()
 
 
+# hot-script: rules runs when the value changes. Per-tick work here: WRITE IT IN RUST.
 func _assign(p_skill: float, p_scale: float, p_min: float) -> void:
 	if p_skill == skill and p_scale == reaction_scale and p_min == reaction_min:
 		return

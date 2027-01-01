@@ -110,6 +110,7 @@ func report(
 
 
 ## The sequence number the next report will get. A member starts reading here.
+# hot-script: rules runs when a squad is joined. Per-tick work here: WRITE IT IN RUST.
 func report_seq() -> int:
 	return _native.report_seq()  # perf-lint: allow dynamic_call one native call
 

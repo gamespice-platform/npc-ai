@@ -20,6 +20,7 @@ var pull_reports: bool = false:
 
 
 ## The squad called [param squad_name], made if it does not exist yet.
+# hot-script: rules set up once per brain. Per-tick work here: WRITE IT IN RUST.
 func squad(squad_name: StringName) -> GSNpcAiSquad:
 	var found: GSNpcAiSquad = _squads.get(squad_name)
 
@@ -60,6 +61,7 @@ func attach(director: Node) -> void:
 		director.set_meta(META, self)
 
 
+# hot-script: rules set up once per brain. Per-tick work here: WRITE IT IN RUST.
 static func of(director: Object) -> GSNpcAiSquads:
 	if director == null or not director.has_meta(META):
 		return null

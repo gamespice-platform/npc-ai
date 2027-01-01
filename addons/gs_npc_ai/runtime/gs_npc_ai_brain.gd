@@ -125,6 +125,7 @@ func has_reacted() -> bool:
 
 ## The character in force, worked out again only when something changed: the game assigned a different one, the server's [member skill] moved, or a skill was attached to the director after spawn.
 ## Each costs one comparison a tick when nothing did.
+# hot-script: hook asked only for a brain that overrides it. Per-tick work here: WRITE IT IN RUST.
 func _refresh_character() -> void:
 	GSSimNpcAiCharacter.refresh_brain(self)
 

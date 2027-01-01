@@ -142,6 +142,7 @@ static func easy() -> GSNpcAiCharacter:
 	return out
 
 
+# hot-script: rules set up once per brain. Per-tick work here: WRITE IT IN RUST.
 static func normal() -> GSNpcAiCharacter:
 	var out := GSNpcAiCharacter.new()
 	out.id = &"normal"
@@ -149,6 +150,7 @@ static func normal() -> GSNpcAiCharacter:
 	return out
 
 
+# hot-script: rules set up once per brain. Per-tick work here: WRITE IT IN RUST.
 static func hard() -> GSNpcAiCharacter:
 	var out := GSNpcAiCharacter.new()
 	out.id = &"hard"
@@ -191,6 +193,7 @@ static func nightmare() -> GSNpcAiCharacter:
 
 ## The preset a name means, or [method normal] for one it does not know.
 ## For a catalogue's `"skill": "hard"` in a definition's `meta`. Unknown names are normal, not an error: a typo should give an ordinary NPC, not a spawner that refuses to spawn one.
+# hot-script: rules set up once per brain. Per-tick work here: WRITE IT IN RUST.
 static func preset(preset_name: String) -> GSNpcAiCharacter:
 	match preset_name.strip_edges().to_lower():
 		"easy":

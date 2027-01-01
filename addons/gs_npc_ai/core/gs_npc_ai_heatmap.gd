@@ -42,6 +42,7 @@ func record_all(channel: StringName, positions: PackedVector3Array, now: float, 
 
 
 ## The weight of [param channel] at [param position], decayed to [param now].
+# hot-script: hook for scripts; the stock game does not ask it a tick. Per-tick work here: WRITE IT IN RUST.
 func value_at(channel: StringName, position: Vector3, now: float) -> float:
 	return 0.0 if _heat == null else _heat.value_at(channel, position, now, cell_size, half_life)
 
@@ -173,6 +174,7 @@ func attach(director: Node) -> void:
 		director.set_meta(META, self)
 
 
+# hot-script: rules set up once per brain. Per-tick work here: WRITE IT IN RUST.
 static func of(director: Object) -> GSNpcAiHeatmap:
 	if director == null or not director.has_meta(META):
 		return null

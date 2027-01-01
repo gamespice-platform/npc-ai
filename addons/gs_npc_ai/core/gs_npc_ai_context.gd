@@ -35,6 +35,7 @@ var tick_index: int = 0
 var meta: Dictionary = {}
 
 
+# hot-script: rules set up once per brain. Per-tick work here: WRITE IT IN RUST.
 static func make(
 	p_agent: Object, p_brain: Object, p_blackboard: GSNpcAiBlackboard = null
 ) -> GSNpcAiContext:

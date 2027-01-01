@@ -79,12 +79,14 @@ func _as_goal(found: Variant) -> Vector3:
 
 ## Where to steer for [param to]: the path's next point, the target itself when there is no path, the last waypoint
 ## when the scheduler refused a path this frame (a straight line would cut through walls), or INF to wait.
+# hot-script: hook asked only for a brain that overrides it. Per-tick work here: WRITE IT IN RUST.
 func _steer_goal(to: Vector3) -> Vector3:
 	return GSNpcAiNative.motion.steer_goal(self, to)
 
 
 ## Whether the line to [param to] is clear, reusing the answer for a few ticks under a scheduler.
 ## [param compute] is `func() -> bool`; a tier too calm for sight tests is told no.
+# hot-script: hook asked only for a brain that overrides it. Per-tick work here: WRITE IT IN RUST.
 func line_clear(to: Vector3, compute: Callable) -> bool:
 	return GSNpcAiNative.motion.line_clear(self, to, compute)
 
@@ -148,6 +150,7 @@ var _strafe_period_set: bool = false
 
 ## Steers toward [param to] while keeping [param spacing] metres from the neighbours.
 ## The combination almost every NPC wants: a path direction and a separation push, blended, then handed to the mover.
+# hot-script: hook asked only for a brain that overrides it. Per-tick work here: WRITE IT IN RUST.
 func steer_with_spacing(
 	to: Vector3, speed: float, delta: float, spacing: float = 1.6
 ) -> void:
@@ -157,7 +160,7 @@ func steer_with_spacing(
 ## [method steer_with_spacing]'s heading before avoidance: the seek from [param here] to [param goal] and
 ## [method separation]'s push off the crowd within [param spacing], blended, flat and unit (zero when they cancel).
 ## With a native [GSNpcAiCrowd] it is one gs-sim call ([method GSNpcAiCrowd.spaced_direction]); hosts may still override it.
-func _spaced_direction(here: Vector3, goal: Vector3, spacing: float) -> Vector3:
+func _spaced_direction(here: Vector3, goal: Vector3, spacing: float) -> Vector3:  # hot-script: hook asked only for a brain that overrides it. Per-tick work here: WRITE IT IN RUST.
 	return GSNpcAiNative.motion.spaced_direction(self, here, goal, spacing)
 
 
@@ -169,5 +172,5 @@ func _avoider() -> GSNpcAiAvoidance:
 ## Notices an NPC that is steering and not getting anywhere, and gives it the graph's own corners for a few seconds.
 ## A smoothed path on a coarse graph cuts a door jamb's corner thinner than its spacing and the NPC presses into the jamb for as long as the path lasts, so hordes stood at tunnel doors for minutes.
 ## Duck-typed, so an older GameSpice NPC without it is left alone.
-func _watch_progress(here: Vector3, goal: Vector3) -> void:
+func _watch_progress(here: Vector3, goal: Vector3) -> void:  # hot-script: hook asked only for a brain that overrides it. Per-tick work here: WRITE IT IN RUST.
 	GSNpcAiNative.motion.watch_progress(self, here, goal)
