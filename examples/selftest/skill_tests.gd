@@ -149,7 +149,7 @@ func _test_humanised_leaves() -> void:
 	_section("humanising reaches hold_off (hesitate) and search (glance)")
 
 	var gd := GDScript.new()
-	gd.source_code = "extends Node\nfunc candidate_position(_id):\n\treturn Vector3(0, 0, -10)\n"
+	gd.source_code = "extends Node\nfunc candidate_position(_id, _fallback = Vector3.ZERO):\n\treturn Vector3(0, 0, -10)\n"
 	gd.reload()
 	var director: Node = gd.new()
 	add_child(director)
