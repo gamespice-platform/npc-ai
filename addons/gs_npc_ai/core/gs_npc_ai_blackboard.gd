@@ -14,6 +14,7 @@ var _entries: Dictionary = {}
 
 
 ## Writes [param key]. [param lifetime] of 0 never expires.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func put(
 	key: StringName, value: Variant, now: float = 0.0, lifetime: float = 0.0
 ) -> void:
@@ -92,6 +93,7 @@ func get_bool(key: StringName, now: float = 0.0, fallback: bool = false) -> bool
 	return bool(raw) if raw is bool else fallback
 
 
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func get_vector(
 	key: StringName, now: float = 0.0, fallback: Vector3 = Vector3.ZERO
 ) -> Vector3:
@@ -99,6 +101,7 @@ func get_vector(
 	return raw if raw is Vector3 else fallback
 
 
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func get_name(
 	key: StringName, now: float = 0.0, fallback: StringName = &""
 ) -> StringName:

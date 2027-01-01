@@ -14,6 +14,7 @@ static var _ring: Object = null
 ## Where the waiter [param mine] of [param positions] (-1 for none) walks at to surround [param center]: its place of [method spread_bearings],
 ## the arc's middle leaning [param lean] (0..1) from where they stand toward the back of [param enemy_facing], reached by [method ring_toward].
 ## One call into gs-sim's [code]GSSimNpcAiRing[/code]; [param from] itself without the library.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 static func ring_place(
 	center: Vector3, positions: PackedVector3Array, mine: int, from: Vector3, enemy_facing: Vector3,
 	lean: float, radius: float, step: float, max_step: float
@@ -29,6 +30,7 @@ static func ring_place(
 ## A point on a ring of [param radius] round [param center], for an NPC at [param from], holding its own bearing.
 ## [param flank] radians toward the side opposite [param enemy_facing] is a lead angle, not a per-tick step
 ## (`rate * delta` lands inside any "arrived" distance); a zero [param enemy_facing] has no "behind".
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 static func ring_point(
 	center: Vector3,
 	from: Vector3,
@@ -57,6 +59,7 @@ static func ring_point(
 
 ## A point on the ring of [param radius] round [param center], moved from [param from]'s bearing toward [param bearing] by at most [param max_step] radians.
 ## [method ring_point] with the destination as a bearing: what a squad member walks at once [method spread_bearings] has given it its place.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 static func ring_toward(
 	center: Vector3, from: Vector3, radius: float, bearing: float, max_step: float
 ) -> Vector3:
@@ -70,6 +73,7 @@ static func ring_toward(
 
 ## A bearing each for [param positions] round [param center], [param step] radians apart across an arc centred on [param focus], in the order of [param positions].
 ## Handed out in the order they already stand, so no two cross paths; without a share-out every NPC walks at "directly behind" and a surround is a heap.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 static func spread_bearings(
 	center: Vector3, focus: float, positions: Array, step: float, max_arc: float = TAU * 0.85
 ) -> PackedFloat32Array:
@@ -143,6 +147,7 @@ static func best_of(candidates: PackedVector3Array, scorer: Callable) -> int:
 
 ## The best place on a ring round [param center] for [param from] to flank from, or INF when there is none.
 ## Scored through [method best_of]: higher behind [param enemy_facing] ([method angle_from_behind]), lower for each of [param allies] within the ally radius and for the walk there; weights are the token config's.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 static func best_flank(
 	center: Vector3, enemy_facing: Vector3, from: Vector3, radius: float, allies: Array, cfg: GSNpcAiTokenConfig
 ) -> Vector3:

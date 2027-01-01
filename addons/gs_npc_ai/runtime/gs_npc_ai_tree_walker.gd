@@ -45,6 +45,7 @@ func take_stats() -> PackedInt64Array:
 	return _walk.take_stats() if _walk != null else NO_STATS
 
 
+# hot-script: rules runs when a tree or director is set up. Per-tick work here: WRITE IT IN RUST.
 static func _stock_classes() -> Array:
 	var classes: Array = []
 	classes.resize(GSNpcAiNode.Kind.size())

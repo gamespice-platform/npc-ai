@@ -57,6 +57,7 @@ var _next_id: int = 1
 
 ## Makes a noise. Returns its id.
 ## [param now] is the director's clock (`GSNpcSpawner.now()`) so expiry agrees with the listeners. [param duration] is how long it stays on the list for a brain that has not thought yet, not how long anybody hears it.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func emit(
 	kind: Kind,
 	position: Vector3,

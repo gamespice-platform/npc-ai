@@ -92,6 +92,7 @@ func find_cover(threat: Vector3, max_distance: float = 15.0) -> Vector3:
 
 ## Goes to cover from [param threat] — the target, or the freshest thing remembered, when
 ## omitted. SUCCESS once there, RUNNING on the way, FAILURE with no cover to go to.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func take_cover(
 	ctx: GSNpcAiContext, speed: float, threat: Vector3 = Vector3.INF
 ) -> GSNpcAiNode.Status:

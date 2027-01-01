@@ -44,6 +44,7 @@ func tick(delta: float, p_map_id: StringName, positions: Array, now: float, dire
 
 ## Saves the current map's heat and loads [param p_map_id]'s.
 ## Adopting the map already held reloads it WITHOUT saving first: saving would overwrite the file with the few seconds learned since [member persist] was switched on.
+# hot-script: rules runs when the map changes or the heat map is saved. Per-tick work here: WRITE IT IN RUST.
 func adopt(p_map_id: StringName, now: float, director: Node = null) -> void:
 	if p_map_id != map_id:
 		save(now)
@@ -70,6 +71,7 @@ func record_death(at: Vector3, now: float) -> void:
 	heatmap.record(GSNpcAiHeatmap.DEATHS, at, now)
 
 
+# hot-script: rules runs when the map changes or the heat map is saved. Per-tick work here: WRITE IT IN RUST.
 func save(now: float) -> void:
 	if not persist or map_id == &"":
 		return

@@ -144,6 +144,7 @@ func _seeded(from: GSNpcAiCharacter) -> GSNpcAiCharacter:
 
 ## Holds a place on a ring round the target, sharing the ring out with the rest of the
 ## squad that is waiting. The leaf for a squad member that has not got an attack slot.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func surround(
 	ctx: GSNpcAiContext, speed: float, radius: float = 4.0, spacing: float = 1.6
 ) -> GSNpcAiNode.Status:
@@ -152,6 +153,7 @@ func surround(
 
 ## What a member without an attack token does: take the best flanking place on a ring round the target and hold it
 ## at spacing. With tokens off it is [method surround]. RUNNING while there is a target; FAILURE without one.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func hold_off(
 	ctx: GSNpcAiContext, speed: float, radius: float = 4.0, spacing: float = 1.6
 ) -> GSNpcAiNode.Status:
@@ -187,6 +189,7 @@ func fire_lane_clear(from: Vector3, to: Vector3, clearance: float = 0.8) -> bool
 
 ## Keeps between [param near] and [param far] metres from the target, strafing across it, facing it.
 ## RUNNING while there is a target, FAILURE without one.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func hold_range(
 	ctx: GSNpcAiContext, speed: float, near: float = 8.0, far: float = 16.0, spacing: float = 1.6
 ) -> GSNpcAiNode.Status:

@@ -29,6 +29,7 @@ func _report(entry: GSNpcAiMemory.Entry, now: float) -> void:
 
 
 ## Called by [GSNpcAiSquad.report] when a squadmate saw something. True when it was news.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func _squad_report(
 	enemy: StringName, position: Vector3, velocity: Vector3, seen_at: float
 ) -> bool:

@@ -100,6 +100,7 @@ func heard(id: StringName, position: Vector3, now: float) -> Entry:
 
 ## A squadmate's report. Taken only when newer than what this NPC knows.
 ## Never newer than first-hand knowledge from the same moment; the reporter's velocity lets a squad converge on where the target is going.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func informed(
 	id: StringName, position: Vector3, velocity: Vector3, seen_at: float, now: float
 ) -> bool:

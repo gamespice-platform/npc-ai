@@ -24,6 +24,7 @@ func _tick(ctx: GSNpcAiContext) -> Status:
 
 
 ## A guard-then-behaviour sequence, which is what a tree is mostly made of.
+# hot-script: rules runs when a tree or director is set up. Per-tick work here: WRITE IT IN RUST.
 static func reactive_with(
 	p_name: StringName, p_children: Array[GSNpcAiNode]
 ) -> GSNpcAiSequence:

@@ -218,6 +218,7 @@ func cooldown_count() -> int:
 
 
 ## The best of the cover spots from [param threat] within [param max_distance] of [param here], claimed for [param member]: its index, or -1.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func cover_index(
 	positions: PackedVector3Array, normals: PackedVector3Array, flags: PackedInt32Array,
 	here: Vector3, threat: Vector3, max_distance: float, member: Object
@@ -226,6 +227,7 @@ func cover_index(
 
 
 ## [method cover_index] for a brain with no squad: every spot is free and none is claimed.
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 static func cover_index_alone(
 	positions: PackedVector3Array, normals: PackedVector3Array, flags: PackedInt32Array,
 	here: Vector3, threat: Vector3, max_distance: float

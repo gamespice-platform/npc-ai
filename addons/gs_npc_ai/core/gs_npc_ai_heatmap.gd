@@ -49,6 +49,7 @@ func value_at(channel: StringName, position: Vector3, now: float) -> float:
 
 ## The centres of the [param count] hottest cells of [param channel] within [param radius]
 ## of [param near], hottest first. Only cells at or above [param minimum].
+# hot-script: hook the native NPC tick does this itself; the script is for a game that overrides or calls it. Per-tick work here: WRITE IT IN RUST.
 func hottest(
 	channel: StringName,
 	near: Vector3,

@@ -26,6 +26,7 @@ func _find_heatmap() -> GSNpcAiHeatmap:
 	return GSNpcAiHeatmap.of(director)
 
 
+# hot-script: rules checked once per match or owner: what the script overrides. Per-tick work here: WRITE IT IN RUST.
 func _join_scheduler() -> void:
 	scheduler.register(self)
 	if director != null and director.has_signal(&"target_changed"):
