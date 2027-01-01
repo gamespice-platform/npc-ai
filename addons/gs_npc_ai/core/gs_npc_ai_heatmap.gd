@@ -91,6 +91,7 @@ func clear() -> void:
 
 ## A document of every channel, decayed to [param now] and stamped at zero, so a map loaded
 ## on a server whose clock started again carries the weights rather than the timestamps.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func to_dictionary(now: float) -> Dictionary:
 	var channels := {}
 

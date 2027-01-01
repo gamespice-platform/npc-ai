@@ -35,6 +35,7 @@ static func of(director: Node) -> GSNpcAiCrowd:
 ## as GameSpice Sim's [code]GSSimNpcSteer.separate[/code] over everybody within two spacings. Refills first when the
 ## director has ticked since.
 # native-twin: GSSimNpcAiMotion.crowd_separation
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func separation(id: int, here: Vector3, spacing: float, right: Vector3) -> Vector3:
 	return GSNpcAiNative.motion.crowd_separation(self, id, here, spacing, right)
 
