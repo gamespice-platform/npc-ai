@@ -49,6 +49,7 @@ func current() -> StringName:
 	return _current
 
 
+# hot-script: hook a game may override it: state lookup for the game's own states. Per-tick work here: WRITE IT IN RUST.
 func current_state() -> GSNpcAiState:
 	var found: Variant = _states.get(_current)
 	return found if found is GSNpcAiState else null
@@ -61,6 +62,7 @@ func elapsed(now: float) -> float:
 
 ## Puts the machine into [param id] without asking any transition.
 ## For starting the machine and forcing a state from outside: an NPC that was just shot goes to "hurt" because it was shot, not because a condition noticed.
+# hot-script: rules runs on an event: a state change. Per-tick work here: WRITE IT IN RUST.
 func go_to(ctx: GSNpcAiContext, id: StringName) -> GSResult:
 	if not _states.has(id):
 		return GSResult.fail(GSError.CODE_INVALID, "No such state.", String(id))

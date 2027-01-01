@@ -121,6 +121,7 @@ var _turns: int = 0
 
 
 ## The four a game actually ships. Named after what a player would call them.
+# hot-script: rules runs once at load or setup: preset factory. Per-tick work here: WRITE IT IN RUST.
 static func easy() -> GSNpcAiCharacter:
 	var out := GSNpcAiCharacter.new()
 	out.id = &"easy"
@@ -168,6 +169,7 @@ static func hard() -> GSNpcAiCharacter:
 
 ## As good as this gets, and deliberately not perfect.
 ## Reaction time stays above zero and accuracy below one: an instant, never-missing bot is a different game, not a harder one.
+# hot-script: rules runs once at load or setup: preset factory. Per-tick work here: WRITE IT IN RUST.
 static func nightmare() -> GSNpcAiCharacter:
 	var out := GSNpcAiCharacter.new()
 	out.id = &"nightmare"

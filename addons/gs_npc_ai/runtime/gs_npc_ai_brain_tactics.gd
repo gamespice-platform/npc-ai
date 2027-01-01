@@ -4,11 +4,13 @@ extends "gs_npc_ai_brain_motion.gd"
 
 
 ## How long this NPC keeps believing it knows where somebody is. From its character.
+# hot-script: hook a game may override it: gs_npc_ai/tactics.rs does this in Rust. Per-tick work here: WRITE IT IN RUST.
 func memory_time() -> float:
 	return character.memory_time if character != null else 5.0
 
 
 ## How much this NPC thinks ahead and works with others. From its character; 0.5 without.
+# hot-script: hook a game may override it: gs_npc_ai/tactics.rs does this in Rust. Per-tick work here: WRITE IT IN RUST.
 func tactics() -> float:
 	return character.tactics if character != null else 0.5
 
@@ -53,6 +55,7 @@ func claim_attack_slot(capacity: int = -1) -> bool:
 	return claim_role(ROLE_ATTACK, capacity if capacity >= 0 else attack_capacity)
 
 
+# hot-script: hook a game may override it: gs_npc_ai/tactics.rs does this in Rust. Per-tick work here: WRITE IT IN RUST.
 func holds_attack_slot() -> bool:
 	return GSNpcAiNative.tactics.holds_attack(self)
 
@@ -67,6 +70,7 @@ func claim_role(role: StringName, capacity: int) -> bool:
 	return GSNpcAiNative.tactics.claim_role(self, String(role), capacity)
 
 
+# hot-script: hook a game may override it: gs_npc_ai/tactics.rs does this in Rust. Per-tick work here: WRITE IT IN RUST.
 func holds_role(role: StringName) -> bool:
 	return GSNpcAiNative.tactics.holds_role(self, String(role))
 
@@ -75,6 +79,7 @@ func release_role(role: StringName) -> void:
 	GSNpcAiNative.tactics.release_role(self, String(role))
 
 
+# hot-script: hook a game may override it: gs_npc_ai/tactics.rs does this in Rust. Per-tick work here: WRITE IT IN RUST.
 func _release_roles_on(target: StringName) -> void:
 	GSNpcAiNative.tactics.release_roles_on(self, target)
 
@@ -106,6 +111,7 @@ func _nav_data() -> GSNpcNavData:
 
 
 ## Whether a danger it heard is still live.
+# hot-script: hook a game may override it: gs_npc_ai/tactics.rs does this in Rust. Per-tick work here: WRITE IT IN RUST.
 func in_danger() -> bool:
 	return _danger_until >= _world_now()
 

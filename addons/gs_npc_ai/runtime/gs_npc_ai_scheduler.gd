@@ -73,6 +73,7 @@ func _ready() -> void:
 
 
 ## The scheduler registered under [constant SERVICE], or null.
+# hot-script: hook a game may override it: one native call. Per-tick work here: WRITE IT IN RUST.
 static func find() -> Object:
 	return GSRegistry.get_service(SERVICE)
 

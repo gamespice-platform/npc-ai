@@ -125,6 +125,7 @@ func hurt_by(id: StringName, position: Vector3, amount: float, now: float) -> En
 
 ## Copies GameSpice Sim's answer for [param id] (see [member native]), from index [param at], into its [Entry]:
 ## a new one when it is unknown or was learned afresh, so a caller holding the old one keeps it.
+# hot-script: hook a game may override it: script view of native GSSimNpcAiSenses, for overridden hooks. Per-tick work here: WRITE IT IN RUST.
 func mirror(id: StringName, after: PackedFloat64Array, at: int = 0) -> Entry:
 	var entry: Entry = _entries.get(id)
 
@@ -143,6 +144,7 @@ func mirror(id: StringName, after: PackedFloat64Array, at: int = 0) -> Entry:
 	return entry
 
 
+# hot-script: hook a game may override it: script view of native GSSimNpcAiSenses, for overridden hooks. Per-tick work here: WRITE IT IN RUST.
 func _tune() -> void:
 	if native != null:
 		native.settings(forget_after, max_lead, max_lead_distance, velocity_window)

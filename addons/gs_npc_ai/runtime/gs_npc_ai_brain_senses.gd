@@ -5,16 +5,19 @@ extends "gs_npc_ai_brain_tactics.gd"
 
 ## Everything this NPC notices this tick, before anything decides.
 ## In this order, because each step reads the last: the target (senses have run), damage since the last think, what can be heard, what the squad said. Sets the conditions every guard and [GSNpcAiDecorator.Interrupt] reads.
+# hot-script: hook a game may override it: gs_npc_ai senses run in Rust and call the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _sense() -> void:
 	GSNpcAiNative.think.sense(self)
 
 
 ## Hears what the world's [GSNpcAiSounds] has said since the last think.
+# hot-script: hook a game may override it: gs_npc_ai senses run in Rust and call the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _listen(c: GSNpcAiConditions) -> void:
 	GSNpcAiNative.think.listen(self, c)
 
 
 ## Whether [param id] is somebody this NPC could fight: a candidate its director knows.
+# hot-script: hook a game may override it: gs_npc_ai senses run in Rust and call the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _is_enemy(id: StringName) -> bool:
 	return GSNpcAiNative.think.is_enemy(self, id)
 

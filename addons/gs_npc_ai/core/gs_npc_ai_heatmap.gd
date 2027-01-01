@@ -137,6 +137,7 @@ static func from_dictionary(data: Dictionary, now: float = 0.0) -> GSResult:
 
 
 ## Writes this to [param path] as JSON. For a game keeping a map's heat across restarts.
+# hot-script: rules runs on an event: attach, save and export on map load or save. Per-tick work here: WRITE IT IN RUST.
 func save(path: String, now: float) -> GSResult:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 
@@ -166,6 +167,7 @@ static func load_from(path: String, now: float = 0.0) -> GSResult:
 	return from_dictionary(parsed, now)
 
 
+# hot-script: rules runs on an event: attach, save and export on map load or save. Per-tick work here: WRITE IT IN RUST.
 func attach(director: Node) -> void:
 	if director != null:
 		director.set_meta(META, self)

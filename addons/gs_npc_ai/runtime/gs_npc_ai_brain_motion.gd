@@ -4,6 +4,7 @@ extends "gs_npc_ai_brain_state.gd"
 
 
 ## The scheduler on the registry, or null.
+# hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _find_scheduler() -> GSNpcAiScheduler:
 	var found: Object = GSNpcAiScheduler.find()
 	return found as GSNpcAiScheduler if found != null and is_instance_valid(found) else null
@@ -34,11 +35,13 @@ func _join_scheduler() -> void:
 
 
 ## The live scheduler or null: a freed one is dropped, and one registered after this brain was bound is found within a second.
+# hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _sched() -> GSNpcAiScheduler:
 	return GSNpcAiNative.think.scheduler(self)
 
 
 ## Records where this think steered, so a throttled tick can keep walking there.
+# hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func steer_toward(to: Vector3, speed: float, delta: float) -> void:
 	GSNpcAiNative.motion.steer_toward(self, to, speed, delta)
 
@@ -49,17 +52,20 @@ func steer_along_path(to: Vector3, speed: float, delta: float) -> void:
 
 
 ## One throttled tick: keep walking the last target. A reached waypoint asks for the next one through the path cache.
+# hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _cruise(delta: float) -> void:
 	GSNpcAiNative.motion.cruise(self, delta)
 
 
 ## The next point on the way to [param to] from the director's path, or INF. Sets [member _path_denied] when the scheduler refused to compute one.
 ## Calmer tiers reuse a path while the destination drifts less than `path_reuse_m`; allocation-free.
+# hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _path_goal(to: Vector3) -> Vector3:
 	return GSNpcAiNative.motion.path_goal(self, to)
 
 
 ## [code]path_toward[/code] through the opt-in reuse of [member path_reuse_thoughts]; with it 0 exactly the call.
+# hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _asked_goal(to: Vector3) -> Vector3:
 	return GSNpcAiNative.motion.asked_goal(self, to)
 
@@ -89,6 +95,7 @@ func halt() -> void:
 
 
 ## The director's clock, which is the one gs-npc's senses stamp targets with.
+# hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _world_now() -> float:
 	return GSNpcAiNative.motion.world_now(self)
 
@@ -102,6 +109,7 @@ func face(direction: Vector3) -> void:
 
 ## The nearby positions a separation pass needs, asked of the director.
 ## Duck-typed so this file names one GameSpice NPC class and no more: a host that publishes `npcs_near` gets crowd avoidance, one that does not gets an empty array (the same as nobody nearby).
+# hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func neighbours(radius: float) -> Array:
 	return GSNpcAiNative.motion.neighbours(self, radius)
 
@@ -109,7 +117,7 @@ func neighbours(radius: float) -> Array:
 ## The push away from the neighbours within [param spacing] of [param here], blended in by [method steer_with_spacing] and [method surround].
 ## Asks the director's [GSNpcAiCrowd] (one hash a tick, native with gs-sim) when it lists its NPCs, else [method neighbours].
 ## A host with its own crowd index overrides it (see [GSNpcAiCrowd]). Without GameSpice Sim nobody pushes.
-func separation(here: Vector3, spacing: float, right: Vector3) -> Vector3:
+func separation(here: Vector3, spacing: float, right: Vector3) -> Vector3:  # hot-script: hook a game may override it: gs_npc_ai/motion.rs does this in Rust and calls the script only when a game overrides it. Per-tick work here: WRITE IT IN RUST.
 	return GSNpcAiNative.motion.separation(self, here, spacing, right)
 
 

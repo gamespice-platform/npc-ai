@@ -83,6 +83,7 @@ func save(now: float) -> void:
 		})
 
 
+# hot-script: rules runs on an event: map load and heat file save. Per-tick work here: WRITE IT IN RUST.
 func path_for(p_map_id: StringName) -> String:
 	return "%s/%s_%s.json" % [directory, game_id, String(p_map_id).validate_filename()]
 

@@ -98,6 +98,7 @@ func attach(director: Node) -> void:
 		director.set_meta(META, self)
 
 
+# hot-script: rules runs once at load or setup: lookup of the shared sound node. Per-tick work here: WRITE IT IN RUST.
 static func of(director: Object) -> GSNpcAiSounds:
 	if director == null or not director.has_meta(META):
 		return null

@@ -239,6 +239,7 @@ func attach(director: Node) -> void:
 
 
 ## The skill attached to [param director], or null.
+# hot-script: rules runs once at load or setup: read when a brain is bound. Per-tick work here: WRITE IT IN RUST.
 static func of(director: Object) -> GSNpcAiSkill:
 	if director == null or not director.has_meta(META):
 		return null
