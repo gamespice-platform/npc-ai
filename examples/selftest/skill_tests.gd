@@ -191,8 +191,15 @@ func _test_humanised_leaves() -> void:
 			t_glance = float(i) * 0.05
 			break
 	_check(t_glance >= 0.0, "a glancing character looks aside at some time", "%.2f" % t_glance)
-	var src := FileAccess.get_file_as_string("res://addons/gs_npc_ai/runtime/gs_npc_ai_brain_tactics.gd")
-	_check(src.contains("glance_offset(ctx.now)"), "search() adds the glance to its sweep")
+	# It has arrived (the enemy was last seen where it stands), so the sweep starts from its own heading.
+	brain.character = glancing
+	brain.context.now = t_glance
+	brain.context.delta = 0.0
+	brain.memory.sighted(&"somebody", body.global_position, t_glance)
+	var ahead := -body.global_basis.z
+	var swept := atan2(ahead.z, ahead.x) + glancing.glance_offset(t_glance)
+	brain.search(brain.context, 3.0)
+	_check((-body.global_basis.z).distance_to(Vector3(sin(swept), 0, cos(swept))) < 0.001, "search() adds the glance to its sweep")
 
 	brain.unbind()
 	body.free()
