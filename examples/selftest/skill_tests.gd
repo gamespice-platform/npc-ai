@@ -195,6 +195,7 @@ func _test_humanised_leaves() -> void:
 	brain.character = glancing
 	brain.context.now = t_glance
 	brain.context.delta = 0.0
+	brain.memory = GSNpcAiMemory.new()
 	brain.memory.sighted(&"somebody", body.global_position, t_glance)
 	var ahead := -body.global_basis.z
 	var swept := atan2(ahead.z, ahead.x) + glancing.glance_offset(t_glance)
