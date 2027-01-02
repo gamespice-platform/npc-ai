@@ -30,7 +30,7 @@ func _find_heatmap() -> GSNpcAiHeatmap:
 func _join_scheduler() -> void:
 	scheduler.register(self)
 	if director != null and director.has_signal(&"target_changed"):
-		var receiver := Callable(scheduler._walk, &"notice_target") if scheduler._walk != null else scheduler.notice_target
+		var receiver := Callable(scheduler._walk, &"notice_target") if scheduler._walk != null else scheduler.notice_target  # perf-lint: allow dynamic_call wired once per brain, when it joins the scheduler
 		if not director.is_connected(&"target_changed", receiver):
 			director.connect(&"target_changed", receiver)
 

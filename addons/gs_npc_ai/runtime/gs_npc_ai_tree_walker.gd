@@ -9,7 +9,7 @@ const NATIVE_CLASS := &"GSSimNpcAiTree"
 const NO_STATS: PackedInt64Array = [0, 0]
 
 ## The stock class of every [enum GSNpcAiNode.Kind], null for [code]OPAQUE[/code]. Built with the first walker.
-static var _stock: Array = []
+static var _stock: Array[Script] = []
 
 var _walk: Object = null
 
@@ -46,8 +46,8 @@ func take_stats() -> PackedInt64Array:
 
 
 # hot-script: rules runs when a tree or director is set up. Per-tick work here: WRITE IT IN RUST.
-static func _stock_classes() -> Array:
-	var classes: Array = []
+static func _stock_classes() -> Array[Script]:
+	var classes: Array[Script]
 	classes.resize(GSNpcAiNode.Kind.size())
 	classes[GSNpcAiNode.Kind.SELECTOR] = GSNpcAiSelector
 	classes[GSNpcAiNode.Kind.SEQUENCE] = GSNpcAiSequence
